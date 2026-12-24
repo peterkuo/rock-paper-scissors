@@ -1,5 +1,5 @@
 {
-  "name": "Rock Paper Scissors",
+  "name": "Anti-Cheat Rock Paper Scissors",
   "short_name": "RPS",
   "description": "Fair commit-reveal Rock Paper Scissors — online P2P with QR room, contracts, handicaps, local 2P, and solo practice.",
   "start_url": "./",
