@@ -6,9 +6,128 @@
   const PUBLIC_URL = 'https://peterkuo.github.io/rock-paper-scissors/';
   const LANG_KEY = 'rps_lang';
   const NAME_KEY = 'rps_nickname';
-  const EMOJI = { rock: '✊', paper: '🖐️', scissors: '✌️' };
+  const AUTO_ROTATE_KEY = 'rps_auto_rotate';
   const SVG_NS = 'http://www.w3.org/2000/svg';
   const el = id => document.getElementById(id);
+
+  // --- Minimalist Line-Art SVG Icons (Zero Emoji Dependency) ---
+  function svgEl(tag, attrs = {}) {
+    const node = document.createElementNS(SVG_NS, tag);
+    for (const [k, v] of Object.entries(attrs)) node.setAttribute(k, String(v));
+    return node;
+  }
+
+  function createMoveSvg(kind, mini = false) {
+    const svg = svgEl('svg', {
+      viewBox: '0 0 64 64',
+      class: 'rps-svg' + (mini ? ' rps-svg-mini' : '') + (kind === 'thinking' ? ' is-thinking' : ''),
+      'aria-hidden': 'true'
+    });
+    if (kind === 'scissors') {
+      if (!mini) {
+        svg.append(
+          svgEl('circle', { cx: 19, cy: 46, r: 7.5, class: 'rps-tint' }),
+          svgEl('circle', { cx: 45, cy: 46, r: 7.5, class: 'rps-tint' })
+        );
+      }
+      svg.append(
+        svgEl('circle', { cx: 19, cy: 46, r: 7.5 }),
+        svgEl('circle', { cx: 45, cy: 46, r: 7.5 }),
+        svgEl('path', { d: 'M24 40.3 L47 13' }),
+        svgEl('path', { d: 'M40 40.3 L17 13' }),
+        svgEl('circle', { cx: 32, cy: 30.8, r: mini ? 2.6 : 2.2, class: 'rps-dot' })
+      );
+    } else if (kind === 'rock') {
+      const outline = 'M21 18 L41 16 L53 28 L49 44 L34 50 L15 45 L11 31 Z';
+      if (!mini) svg.append(svgEl('path', { d: outline, class: 'rps-tint' }));
+      svg.append(
+        svgEl('path', { d: outline }),
+        svgEl('path', { d: 'M21 18 L29 31 L15 45' }),
+        svgEl('path', { d: 'M29 31 L53 28' })
+      );
+    } else if (kind === 'paper') {
+      const sheet = 'M17 11 H39 L49 21 V51 C49 52.1 48.1 53 47 53 H17 C15.9 53 15 52.1 15 51 V13 C15 11.9 15.9 11 17 11 Z';
+      if (!mini) svg.append(svgEl('path', { d: sheet, class: 'rps-tint' }));
+      svg.append(
+        svgEl('path', { d: sheet }),
+        svgEl('path', { d: 'M39 11 V21 H49' })
+      );
+      if (!mini) {
+        svg.append(
+          svgEl('path', { d: 'M22 31 H42' }),
+          svgEl('path', { d: 'M22 40 H37' })
+        );
+      }
+    } else if (kind === 'locked') {
+      if (!mini) svg.append(svgEl('rect', { x: 17, y: 29, width: 30, height: 22, rx: 5, class: 'rps-tint' }));
+      svg.append(
+        svgEl('path', { d: 'M23 29 V22 C23 17 27 13 32 13 C37 13 41 17 41 22 V29' }),
+        svgEl('rect', { x: 17, y: 29, width: 30, height: 22, rx: 5 }),
+        svgEl('circle', { cx: 32, cy: 40, r: 2.6, class: 'rps-dot' })
+      );
+    } else if (kind === 'pending') {
+      svg.append(
+        svgEl('circle', { cx: 32, cy: 32, r: 21, class: 'rps-tint' }),
+        svgEl('circle', { cx: 32, cy: 32, r: 21, 'stroke-dasharray': '6 5' }),
+        svgEl('path', { d: 'M23 32.5 L29.5 39 L42 25.5' })
+      );
+    } else if (kind === 'thinking') {
+      svg.append(
+        svgEl('circle', { cx: 20, cy: 32, r: 3.3, class: 'rps-dot' }),
+        svgEl('circle', { cx: 32, cy: 32, r: 3.3, class: 'rps-dot' }),
+        svgEl('circle', { cx: 44, cy: 32, r: 3.3, class: 'rps-dot' })
+      );
+    } else {
+      // unknown
+      svg.append(
+        svgEl('circle', { cx: 32, cy: 32, r: 21, 'stroke-dasharray': '4 5', 'stroke-opacity': '0.45' }),
+        svgEl('path', { d: 'M25.5 25 C25.5 21 28.4 18.5 32.2 18.5 C36 18.5 38.8 20.9 38.8 24.4 C38.8 27.6 36.2 29.2 33.7 30.8 C32.4 31.7 32 32.8 32 34.5' }),
+        svgEl('circle', { cx: 32, cy: 42.5, r: 2.1, class: 'rps-dot' })
+      );
+    }
+    return svg;
+  }
+
+  function setOrbIcon(node, kind) {
+    if (!node) return;
+    if (node.dataset.iconKind === kind && node.firstElementChild) return;
+    node.dataset.iconKind = kind;
+    node.replaceChildren(createMoveSvg(kind, false));
+  }
+
+  function drawMoveCanvasIcon(ctx, kind, cx, cy, size, color) {
+    const s = size / 64;
+    ctx.save();
+    ctx.translate(cx - size / 2, cy - size / 2);
+    ctx.scale(s, s);
+    ctx.strokeStyle = color;
+    ctx.fillStyle = color;
+    ctx.lineWidth = 3.2;
+    ctx.lineCap = 'round';
+    ctx.lineJoin = 'round';
+    if (kind === 'scissors') {
+      ctx.beginPath(); ctx.arc(19, 46, 7.5, 0, Math.PI * 2); ctx.stroke();
+      ctx.beginPath(); ctx.arc(45, 46, 7.5, 0, Math.PI * 2); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(24, 40.3); ctx.lineTo(47, 13); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(40, 40.3); ctx.lineTo(17, 13); ctx.stroke();
+      ctx.beginPath(); ctx.arc(32, 30.8, 2.6, 0, Math.PI * 2); ctx.fill();
+    } else if (kind === 'rock') {
+      ctx.beginPath();
+      ctx.moveTo(21, 18); ctx.lineTo(41, 16); ctx.lineTo(53, 28);
+      ctx.lineTo(49, 44); ctx.lineTo(34, 50); ctx.lineTo(15, 45);
+      ctx.lineTo(11, 31); ctx.closePath(); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(21, 18); ctx.lineTo(29, 31); ctx.lineTo(15, 45); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(29, 31); ctx.lineTo(53, 28); ctx.stroke();
+    } else if (kind === 'paper') {
+      ctx.beginPath();
+      ctx.moveTo(15, 11); ctx.lineTo(39, 11); ctx.lineTo(49, 21);
+      ctx.lineTo(49, 53); ctx.lineTo(15, 53); ctx.closePath(); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(39, 11); ctx.lineTo(39, 21); ctx.lineTo(49, 21); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(22, 32); ctx.lineTo(42, 32); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(22, 41); ctx.lineTo(37, 41); ctx.stroke();
+    }
+    ctx.restore();
+  }
 
   // --- Language ---
   let langChoice = null;
@@ -49,6 +168,90 @@
   let localTurn = 'host'; // 'host' | 'guest'
   let localHostPick = null;
 
+  // Anti-peek horizontal slot rotation state
+  let autoRotate = true;
+  try {
+    const savedRot = localStorage.getItem(AUTO_ROTATE_KEY);
+    if (savedRot === '0') autoRotate = false;
+  } catch {}
+  let slotOrder = ['scissors', 'rock', 'paper'];
+  let isRotating = false;
+  let rotateGuardTimer = null;
+
+  const ALL_PERMS = [
+    ['scissors', 'rock', 'paper'],
+    ['scissors', 'paper', 'rock'],
+    ['rock', 'scissors', 'paper'],
+    ['rock', 'paper', 'scissors'],
+    ['paper', 'scissors', 'rock'],
+    ['paper', 'rock', 'scissors']
+  ];
+
+  function prefersReducedMotion() {
+    return typeof window.matchMedia === 'function' && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  }
+
+  function syncAutoRotateUi() {
+    const sw = el('autoRotateToggle');
+    if (sw) sw.setAttribute('aria-checked', autoRotate ? 'true' : 'false');
+  }
+
+  function applySlotOrder(nextOrder, animate = true) {
+    const grid = el('moveGrid');
+    if (!grid) { slotOrder = nextOrder.slice(); return; }
+    const btns = [...grid.querySelectorAll('.move-btn')];
+    const byMove = new Map(btns.map(b => [b.dataset.move, b]));
+    const firstLeft = new Map();
+    const shouldAnimate = animate && !prefersReducedMotion() && !el('viewArena').hidden && !el('movePicker').hidden;
+    if (shouldAnimate) {
+      for (const b of btns) firstLeft.set(b.dataset.move, b.getBoundingClientRect().left);
+    }
+    slotOrder = nextOrder.slice();
+    for (const m of slotOrder) {
+      const b = byMove.get(m);
+      if (b) grid.appendChild(b);
+    }
+    if (shouldAnimate) {
+      isRotating = true;
+      if (rotateGuardTimer) clearTimeout(rotateGuardTimer);
+      for (const b of btns) {
+        const prev = firstLeft.get(b.dataset.move);
+        const curr = b.getBoundingClientRect().left;
+        const dx = prev - curr;
+        if (Math.abs(dx) > 1) {
+          b.style.transition = 'none';
+          b.style.transform = `translateX(${dx}px)`;
+        }
+      }
+      // Force reflow so browser registers inverted positions before playing
+      void grid.offsetWidth;
+      for (const b of btns) {
+        b.style.transition = 'transform 260ms cubic-bezier(0.22, 1, 0.36, 1), border-color 0.16s ease, background-color 0.16s ease, box-shadow 0.16s ease, color 0.16s ease';
+        b.style.transform = '';
+      }
+      rotateGuardTimer = setTimeout(() => {
+        rotateGuardTimer = null;
+        isRotating = false;
+        for (const b of btns) b.style.transition = '';
+      }, 280);
+    }
+  }
+
+  function rotateMoves(dir = 1) {
+    if (isRotating) return;
+    const [a, b, c] = slotOrder;
+    const next = dir >= 0 ? [c, a, b] : [b, c, a];
+    applySlotOrder(next, true);
+    playFeedback('tick');
+  }
+
+  function shuffleMoves(animate = true) {
+    const cur = slotOrder.join(',');
+    const choices = ALL_PERMS.filter(p => p.join(',') !== cur);
+    const pick = choices[Math.floor(Math.random() * choices.length)] || ALL_PERMS[0];
+    applySlotOrder(pick, animate);
+  }
+
   // Disconnect fairness state
   let peerWaitTimer = null;
   let peerWaitLeft = 0;
@@ -73,7 +276,14 @@
       const osc = audioCtx.createOscillator();
       const gain = audioCtx.createGain();
       osc.type = kind === 'win' ? 'triangle' : 'sine';
-      if (kind === 'lock') {
+      if (kind === 'tick') {
+        osc.frequency.setValueAtTime(420, now);
+        osc.frequency.exponentialRampToValueAtTime(500, now + 0.035);
+        gain.gain.setValueAtTime(0.04, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.045);
+        osc.connect(gain); gain.connect(audioCtx.destination);
+        osc.start(now); osc.stop(now + 0.05);
+      } else if (kind === 'lock') {
         osc.frequency.setValueAtTime(340, now);
         osc.frequency.exponentialRampToValueAtTime(520, now + 0.06);
         gain.gain.setValueAtTime(0.08, now);
@@ -285,6 +495,8 @@
     for (const id of ['viewLobby', 'viewAgree', 'viewArena', 'viewProof']) {
       el(id).hidden = id !== viewId;
     }
+    const appMain = document.querySelector('.app');
+    if (appMain) appMain.classList.toggle('is-arena', viewId === 'viewArena');
     const badge = el('modeBadge');
     const t = T();
     if (viewId === 'viewLobby') {
@@ -564,7 +776,12 @@
       chip.className = 'hist-chip' + (isWin ? ' is-win' : (isLose ? ' is-lose' : ''));
       const leftM = myRole === 'host' ? h.hostMove : h.guestMove;
       const rightM = myRole === 'host' ? h.guestMove : h.hostMove;
-      chip.textContent = `#${h.round} ${EMOJI[leftM]}×${EMOJI[rightM]}`;
+      chip.append(
+        document.createTextNode(`#${h.round} `),
+        createMoveSvg(leftM, true),
+        document.createTextNode('×'),
+        createMoveSvg(rightM, true)
+      );
       box.appendChild(chip);
     }
     box.scrollLeft = box.scrollWidth;
@@ -602,6 +819,9 @@
     el('tamperEndBtn').hidden = true;
     el('timerPill').hidden = true;
     el('movePicker').hidden = isSpectator;
+    if (!isSpectator && autoRotate) {
+      shuffleMoves(match.round > 1);
+    }
     updateScoreboard();
     renderStage();
     // In Solo Practice with a move timer, AI locks after a short beat so the player experiences the "opponent locked -> your countdown starts" flow.
@@ -684,14 +904,14 @@
     if (roundState.settled) {
       const myM = isLocal ? roundState.myMove : roundState.myMove;
       const oppM = roundState.oppMove;
-      selfHand.textContent = EMOJI[myM] || '❔';
-      oppHand.textContent = EMOJI[oppM] || '❔';
+      setOrbIcon(selfHand, myM || 'unknown');
+      setOrbIcon(oppHand, oppM || 'unknown');
       el('selfSlotStatus').textContent = moveLabel(myM) + (roundState.myAuto ? ' · ⏱' : '');
       el('oppSlotStatus').textContent = moveLabel(oppM) + (roundState.oppAuto ? ' · ⏱' : '');
       selfTag.hidden = !roundState.myCommit;
-      selfTag.textContent = roundState.myCommit ? `🔒 ${roundState.myCommit.slice(0, 8)}` : '';
+      selfTag.textContent = roundState.myCommit ? `SHA ${roundState.myCommit.slice(0, 8)}` : '';
       oppTag.hidden = !roundState.oppCommit;
-      oppTag.textContent = roundState.oppCommit ? `🔒 ${roundState.oppCommit.slice(0, 8)}` : '';
+      oppTag.textContent = roundState.oppCommit ? `SHA ${roundState.oppCommit.slice(0, 8)}` : '';
 
       const last = match.history[match.history.length - 1];
       if (last) {
@@ -730,29 +950,31 @@
     } else {
       // Picking / Locking phase
       if (roundState.myLocked) {
-        selfHand.textContent = '🔒';
+        setOrbIcon(selfHand, 'locked');
         selfHand.classList.add('is-locked');
         el('selfSlotStatus').textContent = t.statusLocked + (roundState.myAuto ? ' (⏱)' : '');
         selfTag.hidden = false;
-        selfTag.textContent = `🔒 ${roundState.myCommit.slice(0, 8)}…`;
+        selfTag.textContent = `SHA ${roundState.myCommit.slice(0, 8)}…`;
       } else if (roundState.myDraft) {
-        selfHand.textContent = EMOJI[roundState.myDraft];
+        // Anti-peek: do not expose the drafted move icon in the large stage orb
+        setOrbIcon(selfHand, 'pending');
+        selfHand.classList.add('is-pending');
         el('selfSlotStatus').textContent = t.statusPickedNotLocked;
         selfTag.hidden = true;
       } else {
-        selfHand.textContent = '❔';
+        setOrbIcon(selfHand, 'unknown');
         el('selfSlotStatus').textContent = t.statusChooseMove;
         selfTag.hidden = true;
       }
 
       if (roundState.oppCommit) {
-        oppHand.textContent = '🔒';
+        setOrbIcon(oppHand, 'locked');
         oppHand.classList.add('is-locked');
         el('oppSlotStatus').textContent = t.statusOppLocked;
         oppTag.hidden = false;
-        oppTag.textContent = `🔒 ${roundState.oppCommit.slice(0, 8)}…`;
+        oppTag.textContent = `SHA ${roundState.oppCommit.slice(0, 8)}…`;
       } else {
-        oppHand.textContent = '🤔';
+        setOrbIcon(oppHand, 'thinking');
         el('oppSlotStatus').textContent = isLocal ? t.statusWaitingTurn : t.statusThinking;
         oppTag.hidden = true;
       }
@@ -776,6 +998,7 @@
       }
     }
     el('lockMoveBtn').disabled = blocked || !roundState.myDraft;
+    if (el('rotateMovesBtn')) el('rotateMovesBtn').disabled = blocked;
     el('forfeitBtn').disabled = forfeitPending;
   }
 
@@ -1000,7 +1223,7 @@
     for (const h of match.history) {
       const resTxt = h.outcome === 'draw' ? t.roundTieShort : (h.outcome === 'host' ? hName : gName);
       const autoTag = (h.hostAuto || h.guestAuto) ? ` [${t.autoPickTag}]` : '';
-      lines.push(`#${h.round} ${EMOJI[h.hostMove]} vs ${EMOJI[h.guestMove]} → ${resTxt}${autoTag} ✓`);
+      lines.push(`#${h.round} ${moveLabel(h.hostMove)} vs ${moveLabel(h.guestMove)} → ${resTxt}${autoTag} ✓`);
     }
     lines.push(`${t.verifiedAllCount.replaceAll('{n}', String(match.history.length))} · ${new Date(match.finishedAt || Date.now()).toLocaleString()}`);
     return lines.join('\n');
@@ -1062,8 +1285,19 @@
       const row = document.createElement('div');
       row.className = 'proof-round-row';
       const resTxt = h.outcome === 'draw' ? t.roundTieShort : (h.outcome === 'host' ? `${hName} ✓` : `${gName} ✓`);
-      const autoTag = (h.hostAuto || h.guestAuto) ? ` ⏱` : '';
-      row.innerHTML = `<span>#${h.round} ${EMOJI[h.hostMove]} vs ${EMOJI[h.guestMove]}${autoTag}</span><strong>${escapeHtml(resTxt)}</strong>`;
+      const autoTag = (h.hostAuto || h.guestAuto) ? ' ⏱' : '';
+      const leftSpan = document.createElement('span');
+      leftSpan.className = 'proof-round-moves';
+      leftSpan.append(
+        document.createTextNode(`#${h.round}`),
+        createMoveSvg(h.hostMove, true),
+        document.createTextNode('vs'),
+        createMoveSvg(h.guestMove, true),
+        document.createTextNode(autoTag)
+      );
+      const rightStrong = document.createElement('strong');
+      rightStrong.textContent = resTxt;
+      row.append(leftSpan, rightStrong);
       rBox.appendChild(row);
     }
 
@@ -1206,7 +1440,15 @@
         ctx.textAlign = 'left';
         ctx.fillStyle = '#24231f';
         ctx.font = '500 18px system-ui, -apple-system, sans-serif';
-        ctx.fillText(`#${h.round}  ${EMOJI[h.hostMove]} vs ${EMOJI[h.guestMove]}${(h.hostAuto || h.guestAuto) ? ' ⏱' : ''}`, 56, y);
+        ctx.fillText(`#${h.round}`, 56, y);
+        drawMoveCanvasIcon(ctx, h.hostMove, 112, y - 6, 20, '#24231f');
+        ctx.fillStyle = '#6c665c';
+        ctx.fillText('vs', 132, y);
+        drawMoveCanvasIcon(ctx, h.guestMove, 168, y - 6, 20, '#24231f');
+        if (h.hostAuto || h.guestAuto) {
+          ctx.fillStyle = '#9a5b13';
+          ctx.fillText('⏱', 188, y);
+        }
         ctx.textAlign = 'right';
         ctx.fillStyle = '#23684a';
         ctx.font = '600 18px system-ui, -apple-system, sans-serif';
@@ -1742,8 +1984,10 @@
   };
 
   for (const btn of document.querySelectorAll('.move-btn')) {
+    const iconHost = btn.querySelector('.move-icon');
+    if (iconHost && btn.dataset.move) iconHost.replaceChildren(createMoveSvg(btn.dataset.move, false));
     btn.onclick = () => {
-      if (!roundState || roundState.myLocked || roundState.settled || disconnectKind || forfeitPending) return;
+      if (isRotating || !roundState || roundState.myLocked || roundState.settled || disconnectKind || forfeitPending) return;
       const m = btn.dataset.move;
       if (roundState.myDraft === m) {
         lockMyMove(m, false);
@@ -1753,6 +1997,42 @@
       renderStage();
     };
   }
+  if (el('autoRotateToggle')) {
+    el('autoRotateToggle').onclick = () => {
+      autoRotate = !autoRotate;
+      try { localStorage.setItem(AUTO_ROTATE_KEY, autoRotate ? '1' : '0'); } catch {}
+      syncAutoRotateUi();
+    };
+  }
+  if (el('rotateMovesBtn')) {
+    el('rotateMovesBtn').onclick = () => {
+      if (!roundState || roundState.myLocked || roundState.settled || disconnectKind || forfeitPending) return;
+      rotateMoves(1);
+    };
+  }
+  // Horizontal swipe on moveGrid to rotate slots smoothly
+  (() => {
+    const grid = el('moveGrid');
+    if (!grid) return;
+    let startX = 0, startY = 0, tracking = false;
+    grid.addEventListener('pointerdown', ev => {
+      if (ev.pointerType === 'mouse' && ev.button !== 0) return;
+      startX = ev.clientX;
+      startY = ev.clientY;
+      tracking = true;
+    }, { passive: true });
+    grid.addEventListener('pointerup', ev => {
+      if (!tracking) return;
+      tracking = false;
+      if (!roundState || roundState.myLocked || roundState.settled || disconnectKind || forfeitPending) return;
+      const dx = ev.clientX - startX;
+      const dy = ev.clientY - startY;
+      if (Math.abs(dx) >= 36 && Math.abs(dx) > Math.abs(dy) * 1.3) {
+        rotateMoves(dx > 0 ? 1 : -1);
+      }
+    }, { passive: true });
+    grid.addEventListener('pointercancel', () => { tracking = false; }, { passive: true });
+  })();
   el('lockMoveBtn').onclick = () => {
     if (roundState && roundState.myDraft) lockMyMove(roundState.myDraft, false);
   };
@@ -1760,15 +2040,18 @@
     if (el('viewArena').hidden || el('movePicker').hidden || document.querySelector('dialog[open]')) return;
     const tag = ev.target && ev.target.tagName;
     if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
-    if (!roundState || roundState.myLocked || roundState.settled || disconnectKind || forfeitPending) return;
-    if (ev.key === '1') { roundState.myDraft = 'scissors'; renderStage(); }
-    else if (ev.key === '2') { roundState.myDraft = 'rock'; renderStage(); }
-    else if (ev.key === '3') { roundState.myDraft = 'paper'; renderStage(); }
+    if (isRotating || !roundState || roundState.myLocked || roundState.settled || disconnectKind || forfeitPending) return;
+    if (ev.key === '1') { roundState.myDraft = slotOrder[0]; renderStage(); }
+    else if (ev.key === '2') { roundState.myDraft = slotOrder[1]; renderStage(); }
+    else if (ev.key === '3') { roundState.myDraft = slotOrder[2]; renderStage(); }
+    else if (ev.key === 'ArrowLeft') { ev.preventDefault(); rotateMoves(-1); }
+    else if (ev.key === 'ArrowRight') { ev.preventDefault(); rotateMoves(1); }
     else if (ev.key === 'Enter' && roundState.myDraft) { ev.preventDefault(); lockMyMove(roundState.myDraft, false); }
   });
   el('localPassReadyBtn').onclick = () => {
     el('localPassOverlay').hidden = true;
     el('movePicker').hidden = false;
+    if (autoRotate) shuffleMoves(false);
     renderStage();
   };
   el('verifyBadge').onclick = () => {
@@ -1912,6 +2195,7 @@
     const savedName = localStorage.getItem(NAME_KEY);
     if (savedName) el('nicknameInput').value = savedName;
   } catch {}
+  syncAutoRotateUi();
   syncFormVisibility();
   translate();
   showView('viewLobby');

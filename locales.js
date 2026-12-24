@@ -185,7 +185,10 @@ const messages = {
     "sealMainText": "FAIR PLAY",
     "flavorCleanSweep": "Clean sweep ({w}:0) — total domination!",
     "flavorManyTies": "Telepathic! {n} ties before deciding the winner.",
-    "flavorHandicapWin": "Beat the handicap odds — epic comeback!"
+    "flavorHandicapWin": "Beat the handicap odds — epic comeback!",
+    "autoRotateLabel": "Auto-shuffle",
+    "rotateMovesBtn": "Rotate",
+    "moreApps": "View other apps by TaiOne ↗"
   },
   "zh-TW": {
     "name": "繁體中文",
@@ -371,7 +374,10 @@ const messages = {
     "sealMainText": "願賭服輸",
     "flavorCleanSweep": "完封勝（{w}:0），毫無懸念！",
     "flavorManyTies": "心有靈犀，連續平手了 {n} 局才分出勝負！",
-    "flavorHandicapWin": "頂著讓分壓力逆轉獲勝！"
+    "flavorHandicapWin": "頂著讓分壓力逆轉獲勝！",
+    "autoRotateLabel": "自動輪換",
+    "rotateMovesBtn": "輪換位置",
+    "moreApps": "查看 TaiOne 的其他應用程式 ↗"
   },
   "zh-CN": {
     "name": "简体中文",
@@ -557,7 +563,10 @@ const messages = {
     "sealMainText": "愿赌服输",
     "flavorCleanSweep": "完封胜（{w}:0），毫无悬念！",
     "flavorManyTies": "心有灵犀，平手了 {n} 局才分出胜负！",
-    "flavorHandicapWin": "顶着让分压力逆转获胜！"
+    "flavorHandicapWin": "顶着让分压力逆转获胜！",
+    "autoRotateLabel": "自动轮换",
+    "rotateMovesBtn": "轮换位置",
+    "moreApps": "查看 TaiOne 的其他应用 ↗"
   },
   "ja": {
     "name": "日本語",
@@ -743,7 +752,10 @@ const messages = {
     "sealMainText": "FAIR PLAY",
     "flavorCleanSweep": "Clean sweep ({w}:0) — total domination!",
     "flavorManyTies": "Telepathic! {n} ties before deciding the winner.",
-    "flavorHandicapWin": "Beat the handicap odds — epic comeback!"
+    "flavorHandicapWin": "Beat the handicap odds — epic comeback!",
+    "autoRotateLabel": "自動シャッフル",
+    "rotateMovesBtn": "位置を回転",
+    "moreApps": "TaiOne の他のアプリを見る ↗"
   },
   "ko": {
     "name": "한국어",
@@ -929,7 +941,10 @@ const messages = {
     "sealMainText": "FAIR PLAY",
     "flavorCleanSweep": "Clean sweep ({w}:0) — total domination!",
     "flavorManyTies": "Telepathic! {n} ties before deciding the winner.",
-    "flavorHandicapWin": "Beat the handicap odds — epic comeback!"
+    "flavorHandicapWin": "Beat the handicap odds — epic comeback!",
+    "autoRotateLabel": "자동 섞기",
+    "rotateMovesBtn": "위치 회전",
+    "moreApps": "TaiOne의 다른 앱 보기 ↗"
   },
   "es": {
     "name": "Español",
@@ -1115,7 +1130,10 @@ const messages = {
     "sealMainText": "FAIR PLAY",
     "flavorCleanSweep": "Clean sweep ({w}:0) — total domination!",
     "flavorManyTies": "Telepathic! {n} ties before deciding the winner.",
-    "flavorHandicapWin": "Beat the handicap odds — epic comeback!"
+    "flavorHandicapWin": "Beat the handicap odds — epic comeback!",
+    "autoRotateLabel": "Mezcla automática",
+    "rotateMovesBtn": "Rotar",
+    "moreApps": "Ver otras apps de TaiOne ↗"
   },
   "pt": {
     "name": "Português",
@@ -1301,7 +1319,10 @@ const messages = {
     "sealMainText": "FAIR PLAY",
     "flavorCleanSweep": "Clean sweep ({w}:0) — total domination!",
     "flavorManyTies": "Telepathic! {n} ties before deciding the winner.",
-    "flavorHandicapWin": "Beat the handicap odds — epic comeback!"
+    "flavorHandicapWin": "Beat the handicap odds — epic comeback!",
+    "autoRotateLabel": "Embaralhar auto",
+    "rotateMovesBtn": "Girar",
+    "moreApps": "Ver outros apps de TaiOne ↗"
   },
   "fr": {
     "name": "Français",
@@ -1487,7 +1508,10 @@ const messages = {
     "sealMainText": "FAIR PLAY",
     "flavorCleanSweep": "Clean sweep ({w}:0) — total domination!",
     "flavorManyTies": "Telepathic! {n} ties before deciding the winner.",
-    "flavorHandicapWin": "Beat the handicap odds — epic comeback!"
+    "flavorHandicapWin": "Beat the handicap odds — epic comeback!",
+    "autoRotateLabel": "Mélange auto",
+    "rotateMovesBtn": "Pivoter",
+    "moreApps": "Voir les autres apps de TaiOne ↗"
   },
   "de": {
     "name": "Deutsch",
@@ -1673,7 +1697,10 @@ const messages = {
     "sealMainText": "FAIR PLAY",
     "flavorCleanSweep": "Clean sweep ({w}:0) — total domination!",
     "flavorManyTies": "Telepathic! {n} ties before deciding the winner.",
-    "flavorHandicapWin": "Beat the handicap odds — epic comeback!"
+    "flavorHandicapWin": "Beat the handicap odds — epic comeback!",
+    "autoRotateLabel": "Auto-Mischen",
+    "rotateMovesBtn": "Drehen",
+    "moreApps": "Weitere Apps von TaiOne ansehen ↗"
   },
   "it": {
     "name": "Italiano",
@@ -1859,7 +1886,10 @@ const messages = {
     "sealMainText": "FAIR PLAY",
     "flavorCleanSweep": "Clean sweep ({w}:0) — total domination!",
     "flavorManyTies": "Telepathic! {n} ties before deciding the winner.",
-    "flavorHandicapWin": "Beat the handicap odds — epic comeback!"
+    "flavorHandicapWin": "Beat the handicap odds — epic comeback!",
+    "autoRotateLabel": "Mescola auto",
+    "rotateMovesBtn": "Ruota",
+    "moreApps": "Vedi altre app di TaiOne ↗"
   },
   "ru": {
     "name": "Русский",
@@ -2045,7 +2075,10 @@ const messages = {
     "sealMainText": "FAIR PLAY",
     "flavorCleanSweep": "Clean sweep ({w}:0) — total domination!",
     "flavorManyTies": "Telepathic! {n} ties before deciding the winner.",
-    "flavorHandicapWin": "Beat the handicap odds — epic comeback!"
+    "flavorHandicapWin": "Beat the handicap odds — epic comeback!",
+    "autoRotateLabel": "Авто-перемеш.",
+    "rotateMovesBtn": "Сдвинуть",
+    "moreApps": "Другие приложения TaiOne ↗"
   },
   "tr": {
     "name": "Türkçe",
@@ -2231,7 +2264,10 @@ const messages = {
     "sealMainText": "FAIR PLAY",
     "flavorCleanSweep": "Clean sweep ({w}:0) — total domination!",
     "flavorManyTies": "Telepathic! {n} ties before deciding the winner.",
-    "flavorHandicapWin": "Beat the handicap odds — epic comeback!"
+    "flavorHandicapWin": "Beat the handicap odds — epic comeback!",
+    "autoRotateLabel": "Oto karıştır",
+    "rotateMovesBtn": "Döndür",
+    "moreApps": "TaiOne diğer uygulamalarını gör ↗"
   },
   "ar": {
     "name": "العربية",
@@ -2417,7 +2453,10 @@ const messages = {
     "sealMainText": "FAIR PLAY",
     "flavorCleanSweep": "Clean sweep ({w}:0) — total domination!",
     "flavorManyTies": "Telepathic! {n} ties before deciding the winner.",
-    "flavorHandicapWin": "Beat the handicap odds — epic comeback!"
+    "flavorHandicapWin": "Beat the handicap odds — epic comeback!",
+    "autoRotateLabel": "خلط تلقائي",
+    "rotateMovesBtn": "تدوير",
+    "moreApps": "عرض تطبيقات TaiOne الأخرى ↗"
   },
   "hi": {
     "name": "हिन्दी",
@@ -2603,7 +2642,10 @@ const messages = {
     "sealMainText": "FAIR PLAY",
     "flavorCleanSweep": "Clean sweep ({w}:0) — total domination!",
     "flavorManyTies": "Telepathic! {n} ties before deciding the winner.",
-    "flavorHandicapWin": "Beat the handicap odds — epic comeback!"
+    "flavorHandicapWin": "Beat the handicap odds — epic comeback!",
+    "autoRotateLabel": "ऑटो शफ़ल",
+    "rotateMovesBtn": "घुमाएँ",
+    "moreApps": "TaiOne के अन्य ऐप देखें ↗"
   },
   "bn": {
     "name": "বাংলা",
@@ -2789,7 +2831,10 @@ const messages = {
     "sealMainText": "FAIR PLAY",
     "flavorCleanSweep": "Clean sweep ({w}:0) — total domination!",
     "flavorManyTies": "Telepathic! {n} ties before deciding the winner.",
-    "flavorHandicapWin": "Beat the handicap odds — epic comeback!"
+    "flavorHandicapWin": "Beat the handicap odds — epic comeback!",
+    "autoRotateLabel": "অটো শাফল",
+    "rotateMovesBtn": "ঘোরান",
+    "moreApps": "TaiOne-এর অন্যান্য অ্যাপ দেখুন ↗"
   },
   "id": {
     "name": "Bahasa Indonesia",
@@ -2975,7 +3020,10 @@ const messages = {
     "sealMainText": "FAIR PLAY",
     "flavorCleanSweep": "Clean sweep ({w}:0) — total domination!",
     "flavorManyTies": "Telepathic! {n} ties before deciding the winner.",
-    "flavorHandicapWin": "Beat the handicap odds — epic comeback!"
+    "flavorHandicapWin": "Beat the handicap odds — epic comeback!",
+    "autoRotateLabel": "Acak otomatis",
+    "rotateMovesBtn": "Putar",
+    "moreApps": "Lihat aplikasi TaiOne lainnya ↗"
   },
   "vi": {
     "name": "Tiếng Việt",
@@ -3161,7 +3209,10 @@ const messages = {
     "sealMainText": "FAIR PLAY",
     "flavorCleanSweep": "Clean sweep ({w}:0) — total domination!",
     "flavorManyTies": "Telepathic! {n} ties before deciding the winner.",
-    "flavorHandicapWin": "Beat the handicap odds — epic comeback!"
+    "flavorHandicapWin": "Beat the handicap odds — epic comeback!",
+    "autoRotateLabel": "Tự động đảo",
+    "rotateMovesBtn": "Xoay vị trí",
+    "moreApps": "Xem các ứng dụng khác của TaiOne ↗"
   },
   "th": {
     "name": "ไทย",
@@ -3347,7 +3398,10 @@ const messages = {
     "sealMainText": "FAIR PLAY",
     "flavorCleanSweep": "Clean sweep ({w}:0) — total domination!",
     "flavorManyTies": "Telepathic! {n} ties before deciding the winner.",
-    "flavorHandicapWin": "Beat the handicap odds — epic comeback!"
+    "flavorHandicapWin": "Beat the handicap odds — epic comeback!",
+    "autoRotateLabel": "สลับอัตโนมัติ",
+    "rotateMovesBtn": "หมุนตำแหน่ง",
+    "moreApps": "ดูแอปอื่นของ TaiOne ↗"
   }
 };
 
