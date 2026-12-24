@@ -39,12 +39,13 @@
 
     <!-- 1. Lobby View -->
     <section id="viewLobby" class="view">
+      <p class="tagline" data-text="tagline">No late throws. No changing moves. Just fair play.</p>
       <div class="card">
         <div class="tab-bar" role="tablist">
-          <button id="tabCreate" type="button" class="tab-btn" aria-pressed="true" data-text="tabCreate">Host Online</button>
-          <button id="tabJoin" type="button" class="tab-btn" aria-pressed="false" data-text="tabJoin">Join Room</button>
-          <button id="tabLocal" type="button" class="tab-btn" aria-pressed="false" data-text="tabLocal">Local 2P</button>
-          <button id="tabSolo" type="button" class="tab-btn" aria-pressed="false" data-text="tabSolo">Practice AI</button>
+          <button id="tabCreate" type="button" role="tab" class="tab-btn" aria-selected="true" aria-pressed="true" data-text="tabCreate">Host Online</button>
+          <button id="tabJoin" type="button" role="tab" class="tab-btn" aria-selected="false" aria-pressed="false" data-text="tabJoin">Join Room</button>
+          <button id="tabLocal" type="button" role="tab" class="tab-btn" aria-selected="false" aria-pressed="false" data-text="tabLocal">Local 2P</button>
+          <button id="tabSolo" type="button" role="tab" class="tab-btn" aria-selected="false" aria-pressed="false" data-text="tabSolo">Practice AI</button>
         </div>
 
         <label class="field-row" for="nicknameInput">
@@ -54,6 +55,7 @@
 
         <!-- Join Room Pane -->
         <div id="paneJoin" class="pane" hidden>
+          <p id="joinPreviewBanner" class="invite-preview" hidden></p>
           <label class="field-row" for="joinCodeInput">
             <span data-text="roomCodeLabel">Room code</span>
             <input id="joinCodeInput" type="text" inputmode="numeric" maxlength="6" placeholder="1234" dir="ltr">
@@ -69,66 +71,73 @@
             <input id="localGuestName" type="text" maxlength="24">
           </div>
 
-          <div class="field-grid">
-            <label class="field-col" for="formatSelect">
-              <span data-text="formatLabel">Match format</span>
-              <select id="formatSelect">
-                <option value="casual" data-text="fmtCasual">Single round (free play)</option>
-                <option value="bo1" data-text="fmtBo1">1 round decides</option>
-                <option value="bo3" data-text="fmtBo3">Best of 3 (first to 2)</option>
-                <option value="bo5" data-text="fmtBo5">Best of 5 (first to 3)</option>
-                <option value="custom" data-text="fmtCustom">Custom target wins</option>
-              </select>
-            </label>
-            <label class="field-col" for="timeLimitSelect">
-              <span data-text="timeLimitLabel">Move timer</span>
-              <select id="timeLimitSelect">
-                <option value="0" data-text="timerOff">No limit</option>
-                <option value="10" data-text="timer10">10 seconds</option>
-                <option value="15" data-text="timer15">15 seconds</option>
-                <option value="20" data-text="timer20">20 seconds</option>
-              </select>
-            </label>
-          </div>
-          <p id="timerRuleNote" class="hint-text" hidden data-text="timerRuleNote">If time runs out, the system picks a random move automatically.</p>
-
-          <div id="customTargetRow" class="field-row" hidden>
-            <label for="customTargetInput" data-text="customTargetLabel">Wins needed</label>
-            <input id="customTargetInput" type="number" min="1" max="99" value="3" dir="ltr">
+          <div class="preset-bar" role="group">
+            <button id="presetQuickBtn" type="button" class="preset-btn" aria-pressed="true" data-text="presetQuick">⚡ Quick RPS</button>
+            <button id="presetFormalBtn" type="button" class="preset-btn" aria-pressed="false" data-text="presetFormal">⚖️ Formal Agreement</button>
           </div>
 
-          <details id="handicapDetails" class="handicap-box">
-            <summary data-text="handicapSummary">Handicap rules (optional)</summary>
-            <div class="handicap-inner">
-              <div id="asymTargetWrap" class="field-grid">
-                <label class="field-col" for="hostTargetInput">
-                  <span data-text="hostTargetLabel">Host needs wins</span>
-                  <input id="hostTargetInput" type="number" min="1" max="99" value="2" dir="ltr">
-                </label>
-                <label class="field-col" for="guestTargetInput">
-                  <span data-text="guestTargetLabel">Challenger needs wins</span>
-                  <input id="guestTargetInput" type="number" min="1" max="99" value="2" dir="ltr">
-                </label>
-              </div>
-              <label class="field-col" for="drawRuleSelect">
-                <span data-text="drawRuleLabel">On a tie (same move)</span>
-                <select id="drawRuleSelect">
-                  <option value="replay" data-text="drawReplay">Replay round (default)</option>
-                  <option value="host" data-text="drawHostWins">Tie counts as Host win</option>
-                  <option value="guest" data-text="drawGuestWins">Tie counts as Challenger win</option>
+          <div id="formalFields" class="formal-fields" hidden>
+            <div class="field-grid">
+              <label class="field-col" for="formatSelect">
+                <span data-text="formatLabel">Match format</span>
+                <select id="formatSelect">
+                  <option value="casual" data-text="fmtCasual">Single round (free play)</option>
+                  <option value="bo1" data-text="fmtBo1">1 round decides</option>
+                  <option value="bo3" data-text="fmtBo3">Best of 3 (first to 2)</option>
+                  <option value="bo5" data-text="fmtBo5">Best of 5 (first to 3)</option>
+                  <option value="custom" data-text="fmtCustom">Custom target wins</option>
+                </select>
+              </label>
+              <label class="field-col" for="timeLimitSelect">
+                <span data-text="timeLimitLabel">Move timer</span>
+                <select id="timeLimitSelect">
+                  <option value="0" data-text="timerOff">No limit</option>
+                  <option value="10" data-text="timer10">10 seconds</option>
+                  <option value="15" data-text="timer15">15 seconds</option>
+                  <option value="20" data-text="timer20">20 seconds</option>
                 </select>
               </label>
             </div>
-          </details>
+            <p id="timerRuleNote" class="hint-text" hidden data-text="timerRuleNote">If time runs out, the system picks a random move automatically.</p>
 
-          <label class="field-col" for="stakesInput">
-            <span data-text="stakesLabel">Agreement / stakes (optional)</span>
-            <input id="stakesInput" type="text" maxlength="160">
-          </label>
-          <div class="chip-row" id="stakeChips">
-            <button type="button" class="chip-btn" data-stake-key="stakePreset1" data-text="stakePreset1">Loser buys drinks</button>
-            <button type="button" class="chip-btn" data-stake-key="stakePreset2" data-text="stakePreset2">Winner picks dinner</button>
-            <button type="button" class="chip-btn" data-stake-key="stakePreset3" data-text="stakePreset3">Loser does dishes</button>
+            <div id="customTargetRow" class="field-row" hidden>
+              <label for="customTargetInput" data-text="customTargetLabel">Wins needed</label>
+              <input id="customTargetInput" type="number" min="1" max="99" value="3" dir="ltr">
+            </div>
+
+            <details id="handicapDetails" class="handicap-box">
+              <summary data-text="handicapSummary">Handicap rules (optional)</summary>
+              <div class="handicap-inner">
+                <div id="asymTargetWrap" class="field-grid">
+                  <label class="field-col" for="hostTargetInput">
+                    <span data-text="hostTargetLabel">Host needs wins</span>
+                    <input id="hostTargetInput" type="number" min="1" max="99" value="2" dir="ltr">
+                  </label>
+                  <label class="field-col" for="guestTargetInput">
+                    <span data-text="guestTargetLabel">Challenger needs wins</span>
+                    <input id="guestTargetInput" type="number" min="1" max="99" value="2" dir="ltr">
+                  </label>
+                </div>
+                <label class="field-col" for="drawRuleSelect">
+                  <span data-text="drawRuleLabel">On a tie (same move)</span>
+                  <select id="drawRuleSelect">
+                    <option value="replay" data-text="drawReplay">Replay round (default)</option>
+                    <option value="host" data-text="drawHostWins">Tie counts as Host win</option>
+                    <option value="guest" data-text="drawGuestWins">Tie counts as Challenger win</option>
+                  </select>
+                </label>
+              </div>
+            </details>
+
+            <label class="field-col" for="stakesInput">
+              <span data-text="stakesLabel">Agreement / stakes (optional)</span>
+              <input id="stakesInput" type="text" maxlength="160">
+            </label>
+            <div class="chip-row" id="stakeChips">
+              <button type="button" class="chip-btn" data-stake-key="stakePreset1" data-text="stakePreset1">Loser buys drinks</button>
+              <button type="button" class="chip-btn" data-stake-key="stakePreset2" data-text="stakePreset2">Winner picks dinner</button>
+              <button type="button" class="chip-btn" data-stake-key="stakePreset3" data-text="stakePreset3">Loser does dishes</button>
+            </div>
           </div>
         </div>
 
@@ -163,10 +172,14 @@
         </div>
       </div>
 
-      <div class="trust-pill">
-        <span>🔒</span>
-        <span data-text="trustSummary">Commit-Reveal SHA-256: moves are hashed &amp; locked before either side reveals, preventing late throws or tampering.</span>
-      </div>
+      <details class="trust-pill">
+        <summary data-text="trustToggle">🔒 How does anti-cheat work?</summary>
+        <ol class="trust-steps">
+          <li data-text="trustStep1">Each player seals their move inside a cryptographic envelope (SHA-256 hash) before sending.</li>
+          <li data-text="trustStep2">Neither side reveals until both sealed envelopes arrive — late throws are impossible.</li>
+          <li data-text="trustStep3">Both browsers verify the fingerprint automatically; any tampering voids the round immediately.</li>
+        </ol>
+      </details>
     </section>
 
     <!-- 2. Agreement Confirmation View (Online Contract) -->
@@ -306,6 +319,7 @@
           <span id="proofBadge" class="proof-badge"></span>
           <h2 id="proofHeadline"></h2>
           <div id="proofScoreLine" class="proof-score" dir="ltr"></div>
+          <p id="proofFlavorLine" class="proof-flavor" hidden></p>
           <p id="proofMetaLine" class="hint-text"></p>
         </div>
         <dl id="proofTermsList" class="terms-list"></dl>

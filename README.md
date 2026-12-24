@@ -1,45 +1,36 @@
-# rock-paper-scissors
+# Anti-Cheat Rock Paper Scissors (`防作弊猜拳`)
 
-A starter counter for iPhone, iPad, Android phones and tablets, and desktop browsers. Press + or − to count. Clear resets the value. The count is kept in memory.
+> **No late throws. No changing moves. Just fair play.**
+> **不怕慢出，不怕反悔，公平決勝負。**
 
-## Page views
+A calm, zero-dependency, offline-ready **Peer-to-Peer Rock Paper Scissors** web app built for fair everyday decisions — with cryptographic **SHA-256 Commit-Reveal**, QR code room joining, pre-match agreements, handicap rules, live spectating, and downloadable PNG proof cards.
 
-On the official site, [GoatCounter](https://www.goatcounter.com/help/privacy) counts online page visits under the fixed path `/rock-paper-scissors/`. The request uses a fixed title and a random cache buster. It excludes URL parameters, fragments, user input and actions. Local previews, offline launches and downloaded files skip counting.
+- **Live App:** https://peterkuo.github.io/rock-paper-scissors/
+- **Directory:** https://peterkuo.github.io/webApps/
+- **License:** MIT
 
-## Updates and offline use
+## Why this exists
 
-Browser tabs check for a new release each time you open or reload the page. An installed app keeps a separate copy. Use **? → Check for updates and install** in the installed app to upgrade it. If you have work in progress, reopen the app after finishing. Both modes can use their last complete copy offline. Clearing site data can remove cached versions.
+In real life or over chat, Rock Paper Scissors often fails because someone throws a split-second late, changes their mind, or forgets what was agreed upon. This app solves that without requiring accounts, logins, or a central game server:
 
-To keep a version, download its offline HTML before updating. The saved file stays on that version even when connected to the internet. Keep the old file and download a new copy after updating the website.
+1. **Cryptographic Commit-Reveal (SHA-256 + 128-bit random nonce):** Each player hashes and locks their move first. Neither side reveals until both commitments are received, then both browsers verify the opponent's move locally (`roomCode | matchId | round | role | move | nonce`).
+2. **Two-Tier Flow:**
+   - **⚡ Quick RPS:** 1 tap to create a room & QR code for instant single-round decisions.
+   - **⚖️ Formal Duel:** Set Best-of-N, asymmetric target wins or tie-attribution handicaps, move timer (auto random pick on timeout), and winner/loser stakes — locked via a mutual **Match Agreement** before round 1.
+3. **Fair Disconnect Handling:** Distinguishes explicit forfeit, your own network going offline (never falsely accusing your opponent), and opponent timeout (30-second reconnect grace period, then objective score recording).
+4. **Live Spectators (up to 8):** 3rd+ joiners scan the same QR code to watch live without seeing unrevealed moves.
+5. **Proof Card (PNG + Text):** Save a timestamped settlement card with the locked agreement, round-by-round throws, and SHA-256 verification summary.
+6. **Offline & Local Modes:** Includes same-device 2P (with a privacy hand-off shield), offline AI practice, 18 languages, PWA install, and a portable single-file `offline.html`.
 
-With the page focused, use Ctrl+S, ⌘S or **? → Download offline HTML**. Open the saved file in a browser with JavaScript enabled. Download it again for updates.
+## Verification & Security Audit
 
-For iPhone and iPad, use Safari’s Share menu and Add to Home Screen. For Android phones and tablets, open Chrome’s menu and choose Install or Add to Home screen. Launch once online to cache the app.
+See [AUDIT_REPORT.md](./AUDIT_REPORT.md) for the full quality, security, fault-injection, and mutation testing report.
 
-Automatic uses the browser’s primary language or English if unsupported. Choose from 18 languages. Only the language preference is saved locally.
+Run the entire verification, audit, and mutation test suite locally with Node.js (zero npm dependencies):
 
-## Version history
-
-Open Help (?) and expand **Version history** while online. The three most recent older releases appear first. Choose **Open** to try a fixed version in a separate tab or **Download** to keep its standalone HTML. Each release has separate preferences. Your current tab and installed version stay in place.
-
-On an authorized release, `node tools/publish.mjs` archives the previous published build and keeps the preview number. Verify the previous deployment first. To backfill a reviewed release, run `node tools/history.mjs <full-commit-id>` with its confirmed Git ID on the history of `origin/main`. Check the resulting `history/index.json`, matching HTML, license and isolated storage. Exclude unsafe versions in `tools/blocked-versions.json` and remove their files and index entries.
-
-## Development
-
-Use Node.js 22.15+ or 24+ and Git. Run from the project root.
-
-```sh
-node tools/prepare-preview.mjs
-node --test tools/verify.mjs
-node tools/preview.mjs
+```bash
+node tools/offline.mjs
+node --test tools/verify.mjs tests/rps.test.mjs
+node tools/audit-rps.mjs
+node tools/audit-mutation.mjs
 ```
-
-Check that origin/main reflects the last push. The first preview uses v001. Changes after a release use its next number. Starting the preview server also prepares the version and offline build. Repeat the preparation command after edits to regenerate the download without advancing the number. An unchanged published checkout keeps its original version.
-
-Open [the preview](http://127.0.0.1:4173/). A different port can be passed as the last argument. After release authorization, use `node tools/publish.mjs` on clean main with the confirmed origin. Fill all 18 localized display names in `tools/directory-names.json` before publishing. Both Chinese entries need Chinese text. The initial test skips an entirely blank map. The publisher always checks the names before archiving or pushing and verifies the preview number against the remote. The publisher uses the sibling webapp-kit and webApps checkouts and authenticated GitHub CLI to verify the public deployment and update the shared directory. Retry the same command after fixing a failed sync. Check the live UI separately.
-
-## Author and license
-
-I write under the pen name TaiOne, which sounds like Taiwan. If these little tools make your day a bit easier, I hope they’ll bring Taiwan a little closer to your heart.
-
-[MIT License](LICENSE) · [Handoff](docs/HANDOFF.md)

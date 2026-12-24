@@ -139,6 +139,26 @@ input[type="text"], input[type="number"], select {
 }
 
 .contract-box { display: grid; gap: 10px; padding-top: 4px; border-top: 1px solid var(--line); }
+.tagline { margin: 0; font-size: 0.92rem; color: var(--muted); text-align: center; font-weight: 500; }
+.preset-bar { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }
+.preset-btn {
+  min-height: 40px;
+  padding: 6px 10px;
+  border-radius: 10px;
+  border: 1px solid var(--line);
+  background: var(--bg);
+  color: var(--muted);
+  font: inherit;
+  font-size: 0.88rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+.preset-btn[aria-pressed="true"] {
+  border-color: var(--accent);
+  background: #e9f2ee;
+  color: var(--accent);
+}
+.formal-fields { display: grid; gap: 10px; }
 .chip-row { display: flex; flex-wrap: wrap; gap: 6px; }
 .chip-btn {
   border: 1px solid var(--line);
@@ -219,14 +239,34 @@ input[type="text"], input[type="number"], select {
 .qr-box svg { display: block; width: 100%; height: 100%; }
 
 .trust-pill {
-  display: flex;
-  gap: 8px;
-  align-items: flex-start;
-  font-size: 0.8rem;
+  font-size: 0.82rem;
   color: var(--muted);
   padding: 10px 12px;
   border-radius: 12px;
   background: var(--surface-2);
+}
+.trust-pill summary { cursor: pointer; font-weight: 600; color: var(--accent); }
+.trust-steps { margin: 8px 0 0; padding-inline-start: 20px; display: grid; gap: 4px; }
+.invite-preview {
+  margin: 0;
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: #edf5f1;
+  border: 1px solid #c3dfd0;
+  color: var(--accent);
+  font-size: 0.88rem;
+  font-weight: 600;
+}
+.proof-flavor {
+  margin: 2px 0 0;
+  font-size: 0.88rem;
+  font-weight: 600;
+  color: var(--warn);
+}
+.move-sub {
+  font-size: 0.72rem;
+  color: var(--accent);
+  font-weight: 600;
 }
 
 /* Agreement & Proof Terms */
@@ -512,12 +552,13 @@ dialog footer a { color: var(--accent); }
 
     <!-- 1. Lobby View -->
     <section id="viewLobby" class="view">
+      <p class="tagline" data-text="tagline">No late throws. No changing moves. Just fair play.</p>
       <div class="card">
         <div class="tab-bar" role="tablist">
-          <button id="tabCreate" type="button" class="tab-btn" aria-pressed="true" data-text="tabCreate">Host Online</button>
-          <button id="tabJoin" type="button" class="tab-btn" aria-pressed="false" data-text="tabJoin">Join Room</button>
-          <button id="tabLocal" type="button" class="tab-btn" aria-pressed="false" data-text="tabLocal">Local 2P</button>
-          <button id="tabSolo" type="button" class="tab-btn" aria-pressed="false" data-text="tabSolo">Practice AI</button>
+          <button id="tabCreate" type="button" role="tab" class="tab-btn" aria-selected="true" aria-pressed="true" data-text="tabCreate">Host Online</button>
+          <button id="tabJoin" type="button" role="tab" class="tab-btn" aria-selected="false" aria-pressed="false" data-text="tabJoin">Join Room</button>
+          <button id="tabLocal" type="button" role="tab" class="tab-btn" aria-selected="false" aria-pressed="false" data-text="tabLocal">Local 2P</button>
+          <button id="tabSolo" type="button" role="tab" class="tab-btn" aria-selected="false" aria-pressed="false" data-text="tabSolo">Practice AI</button>
         </div>
 
         <label class="field-row" for="nicknameInput">
@@ -527,6 +568,7 @@ dialog footer a { color: var(--accent); }
 
         <!-- Join Room Pane -->
         <div id="paneJoin" class="pane" hidden>
+          <p id="joinPreviewBanner" class="invite-preview" hidden></p>
           <label class="field-row" for="joinCodeInput">
             <span data-text="roomCodeLabel">Room code</span>
             <input id="joinCodeInput" type="text" inputmode="numeric" maxlength="6" placeholder="1234" dir="ltr">
@@ -542,66 +584,73 @@ dialog footer a { color: var(--accent); }
             <input id="localGuestName" type="text" maxlength="24">
           </div>
 
-          <div class="field-grid">
-            <label class="field-col" for="formatSelect">
-              <span data-text="formatLabel">Match format</span>
-              <select id="formatSelect">
-                <option value="casual" data-text="fmtCasual">Single round (free play)</option>
-                <option value="bo1" data-text="fmtBo1">1 round decides</option>
-                <option value="bo3" data-text="fmtBo3">Best of 3 (first to 2)</option>
-                <option value="bo5" data-text="fmtBo5">Best of 5 (first to 3)</option>
-                <option value="custom" data-text="fmtCustom">Custom target wins</option>
-              </select>
-            </label>
-            <label class="field-col" for="timeLimitSelect">
-              <span data-text="timeLimitLabel">Move timer</span>
-              <select id="timeLimitSelect">
-                <option value="0" data-text="timerOff">No limit</option>
-                <option value="10" data-text="timer10">10 seconds</option>
-                <option value="15" data-text="timer15">15 seconds</option>
-                <option value="20" data-text="timer20">20 seconds</option>
-              </select>
-            </label>
-          </div>
-          <p id="timerRuleNote" class="hint-text" hidden data-text="timerRuleNote">If time runs out, the system picks a random move automatically.</p>
-
-          <div id="customTargetRow" class="field-row" hidden>
-            <label for="customTargetInput" data-text="customTargetLabel">Wins needed</label>
-            <input id="customTargetInput" type="number" min="1" max="99" value="3" dir="ltr">
+          <div class="preset-bar" role="group">
+            <button id="presetQuickBtn" type="button" class="preset-btn" aria-pressed="true" data-text="presetQuick">⚡ Quick RPS</button>
+            <button id="presetFormalBtn" type="button" class="preset-btn" aria-pressed="false" data-text="presetFormal">⚖️ Formal Agreement</button>
           </div>
 
-          <details id="handicapDetails" class="handicap-box">
-            <summary data-text="handicapSummary">Handicap rules (optional)</summary>
-            <div class="handicap-inner">
-              <div id="asymTargetWrap" class="field-grid">
-                <label class="field-col" for="hostTargetInput">
-                  <span data-text="hostTargetLabel">Host needs wins</span>
-                  <input id="hostTargetInput" type="number" min="1" max="99" value="2" dir="ltr">
-                </label>
-                <label class="field-col" for="guestTargetInput">
-                  <span data-text="guestTargetLabel">Challenger needs wins</span>
-                  <input id="guestTargetInput" type="number" min="1" max="99" value="2" dir="ltr">
-                </label>
-              </div>
-              <label class="field-col" for="drawRuleSelect">
-                <span data-text="drawRuleLabel">On a tie (same move)</span>
-                <select id="drawRuleSelect">
-                  <option value="replay" data-text="drawReplay">Replay round (default)</option>
-                  <option value="host" data-text="drawHostWins">Tie counts as Host win</option>
-                  <option value="guest" data-text="drawGuestWins">Tie counts as Challenger win</option>
+          <div id="formalFields" class="formal-fields" hidden>
+            <div class="field-grid">
+              <label class="field-col" for="formatSelect">
+                <span data-text="formatLabel">Match format</span>
+                <select id="formatSelect">
+                  <option value="casual" data-text="fmtCasual">Single round (free play)</option>
+                  <option value="bo1" data-text="fmtBo1">1 round decides</option>
+                  <option value="bo3" data-text="fmtBo3">Best of 3 (first to 2)</option>
+                  <option value="bo5" data-text="fmtBo5">Best of 5 (first to 3)</option>
+                  <option value="custom" data-text="fmtCustom">Custom target wins</option>
+                </select>
+              </label>
+              <label class="field-col" for="timeLimitSelect">
+                <span data-text="timeLimitLabel">Move timer</span>
+                <select id="timeLimitSelect">
+                  <option value="0" data-text="timerOff">No limit</option>
+                  <option value="10" data-text="timer10">10 seconds</option>
+                  <option value="15" data-text="timer15">15 seconds</option>
+                  <option value="20" data-text="timer20">20 seconds</option>
                 </select>
               </label>
             </div>
-          </details>
+            <p id="timerRuleNote" class="hint-text" hidden data-text="timerRuleNote">If time runs out, the system picks a random move automatically.</p>
 
-          <label class="field-col" for="stakesInput">
-            <span data-text="stakesLabel">Agreement / stakes (optional)</span>
-            <input id="stakesInput" type="text" maxlength="160">
-          </label>
-          <div class="chip-row" id="stakeChips">
-            <button type="button" class="chip-btn" data-stake-key="stakePreset1" data-text="stakePreset1">Loser buys drinks</button>
-            <button type="button" class="chip-btn" data-stake-key="stakePreset2" data-text="stakePreset2">Winner picks dinner</button>
-            <button type="button" class="chip-btn" data-stake-key="stakePreset3" data-text="stakePreset3">Loser does dishes</button>
+            <div id="customTargetRow" class="field-row" hidden>
+              <label for="customTargetInput" data-text="customTargetLabel">Wins needed</label>
+              <input id="customTargetInput" type="number" min="1" max="99" value="3" dir="ltr">
+            </div>
+
+            <details id="handicapDetails" class="handicap-box">
+              <summary data-text="handicapSummary">Handicap rules (optional)</summary>
+              <div class="handicap-inner">
+                <div id="asymTargetWrap" class="field-grid">
+                  <label class="field-col" for="hostTargetInput">
+                    <span data-text="hostTargetLabel">Host needs wins</span>
+                    <input id="hostTargetInput" type="number" min="1" max="99" value="2" dir="ltr">
+                  </label>
+                  <label class="field-col" for="guestTargetInput">
+                    <span data-text="guestTargetLabel">Challenger needs wins</span>
+                    <input id="guestTargetInput" type="number" min="1" max="99" value="2" dir="ltr">
+                  </label>
+                </div>
+                <label class="field-col" for="drawRuleSelect">
+                  <span data-text="drawRuleLabel">On a tie (same move)</span>
+                  <select id="drawRuleSelect">
+                    <option value="replay" data-text="drawReplay">Replay round (default)</option>
+                    <option value="host" data-text="drawHostWins">Tie counts as Host win</option>
+                    <option value="guest" data-text="drawGuestWins">Tie counts as Challenger win</option>
+                  </select>
+                </label>
+              </div>
+            </details>
+
+            <label class="field-col" for="stakesInput">
+              <span data-text="stakesLabel">Agreement / stakes (optional)</span>
+              <input id="stakesInput" type="text" maxlength="160">
+            </label>
+            <div class="chip-row" id="stakeChips">
+              <button type="button" class="chip-btn" data-stake-key="stakePreset1" data-text="stakePreset1">Loser buys drinks</button>
+              <button type="button" class="chip-btn" data-stake-key="stakePreset2" data-text="stakePreset2">Winner picks dinner</button>
+              <button type="button" class="chip-btn" data-stake-key="stakePreset3" data-text="stakePreset3">Loser does dishes</button>
+            </div>
           </div>
         </div>
 
@@ -636,10 +685,14 @@ dialog footer a { color: var(--accent); }
         </div>
       </div>
 
-      <div class="trust-pill">
-        <span>🔒</span>
-        <span data-text="trustSummary">Commit-Reveal SHA-256: moves are hashed &amp; locked before either side reveals, preventing late throws or tampering.</span>
-      </div>
+      <details class="trust-pill">
+        <summary data-text="trustToggle">🔒 How does anti-cheat work?</summary>
+        <ol class="trust-steps">
+          <li data-text="trustStep1">Each player seals their move inside a cryptographic envelope (SHA-256 hash) before sending.</li>
+          <li data-text="trustStep2">Neither side reveals until both sealed envelopes arrive — late throws are impossible.</li>
+          <li data-text="trustStep3">Both browsers verify the fingerprint automatically; any tampering voids the round immediately.</li>
+        </ol>
+      </details>
     </section>
 
     <!-- 2. Agreement Confirmation View (Online Contract) -->
@@ -779,6 +832,7 @@ dialog footer a { color: var(--accent); }
           <span id="proofBadge" class="proof-badge"></span>
           <h2 id="proofHeadline"></h2>
           <div id="proofScoreLine" class="proof-score" dir="ltr"></div>
+          <p id="proofFlavorLine" class="proof-flavor" hidden></p>
           <p id="proofMetaLine" class="hint-text"></p>
         </div>
         <dl id="proofTermsList" class="terms-list"></dl>
@@ -833,7 +887,7 @@ SOFTWARE.</pre></details>
 
   <div id="appToast" class="app-toast" popover="manual" role="status" aria-live="polite" hidden></div>
 <script>
-const RELEASE = 'v002';
+const RELEASE = 'v003';
 </script>
 <script>
 'use strict';
@@ -1009,7 +1063,21 @@ const messages = {
     "proofMutualForfeitTitle": "Both Players Forfeited",
     "waitingOppRematch": "Rematch requested — waiting for opponent…",
     "oppWantsRematch": "Opponent wants a rematch! Tap Rematch to start.",
-    "spectatorDisconnectedNotice": "Spectator connection lost. Reconnecting…"
+    "spectatorDisconnectedNotice": "Spectator connection lost. Reconnecting…",
+    "tagline": "No late throws. No changing moves. Just fair play.",
+    "presetQuick": "⚡ Quick RPS",
+    "presetFormal": "⚖️ Formal Agreement",
+    "trustToggle": "🔒 How does anti-cheat work?",
+    "trustStep1": "Each player seals their move inside a cryptographic envelope (SHA-256 hash) before sending.",
+    "trustStep2": "Neither side reveals until both sealed envelopes arrive — late throws are impossible.",
+    "trustStep3": "Both browsers verify the fingerprint automatically; any tampering voids the round immediately.",
+    "tapAgainLock": "Tap again to lock",
+    "inviteShareLine": "{host} invited you to Anti-Cheat RPS ({fmt})",
+    "joinPreviewHost": "{host} invited you to duel",
+    "sealMainText": "FAIR PLAY",
+    "flavorCleanSweep": "Clean sweep ({w}:0) — total domination!",
+    "flavorManyTies": "Telepathic! {n} ties before deciding the winner.",
+    "flavorHandicapWin": "Beat the handicap odds — epic comeback!"
   },
   "zh-TW": {
     "name": "繁體中文",
@@ -1181,7 +1249,21 @@ const messages = {
     "proofMutualForfeitTitle": "雙方同時棄權（無勝者）",
     "waitingOppRematch": "已提出再戰一場，等待對方同意…",
     "oppWantsRematch": "對手想再戰一場！點下方「再戰一場」即開局。",
-    "spectatorDisconnectedNotice": "觀戰連線中斷，正在嘗試重連…"
+    "spectatorDisconnectedNotice": "觀戰連線中斷，正在嘗試重連…",
+    "tagline": "不怕慢出，不怕反悔，公平決勝負。",
+    "presetQuick": "⚡ 快速猜拳",
+    "presetFormal": "⚖️ 正式約定",
+    "trustToggle": "🔒 怎麼防慢出與作弊？（點擊看白話原理）",
+    "trustStep1": "先裝進密碼信封鎖好：按下鎖定時，手機只傳送加密指紋，對方完全看不出你出什麼。",
+    "trustStep2": "兩邊都交卷才同時拆封：必須雙方都鎖定後，系統才同步揭曉原拳，徹底杜絕慢出。",
+    "trustStep3": "自動驗算防偷改：揭曉瞬間比對指紋，只要有人企圖偷改拳種，立刻抓包作廢。",
+    "tapAgainLock": "再點一次鎖定",
+    "inviteShareLine": "{host} 邀請你防作弊猜拳（{fmt}）",
+    "joinPreviewHost": "{host} 邀請你對決",
+    "sealMainText": "願賭服輸",
+    "flavorCleanSweep": "完封勝（{w}:0），毫無懸念！",
+    "flavorManyTies": "心有靈犀，連續平手了 {n} 局才分出勝負！",
+    "flavorHandicapWin": "頂著讓分壓力逆轉獲勝！"
   },
   "zh-CN": {
     "name": "简体中文",
@@ -1353,7 +1435,21 @@ const messages = {
     "proofMutualForfeitTitle": "双方同时弃权（无胜者）",
     "waitingOppRematch": "已提出再战一场，等待对方同意…",
     "oppWantsRematch": "对手想再战一场！点下方“再战一场”即开局。",
-    "spectatorDisconnectedNotice": "观战连接中断，正在尝试重连…"
+    "spectatorDisconnectedNotice": "观战连接中断，正在尝试重连…",
+    "tagline": "不怕慢出，不怕反悔，公平决胜负。",
+    "presetQuick": "⚡ 快速猜拳",
+    "presetFormal": "⚖️ 正式约定",
+    "trustToggle": "🔒 怎么防慢出与作弊？（点击看白话原理）",
+    "trustStep1": "先装进密码信封锁好：点击锁定时，手机只发送加密指纹，对方完全看不出你出什么。",
+    "trustStep2": "两边都交卷才同时拆封：必须双方都锁定后，系统才同步揭晓原拳，彻底杜绝慢出。",
+    "trustStep3": "自动验算防偷改：揭晓瞬间比对指纹，只要有人企图偷改拳种，立刻抓包作废。",
+    "tapAgainLock": "再点一次锁定",
+    "inviteShareLine": "{host} 邀请你防作弊猜拳（{fmt}）",
+    "joinPreviewHost": "{host} 邀请你对决",
+    "sealMainText": "愿赌服输",
+    "flavorCleanSweep": "完封胜（{w}:0），毫无悬念！",
+    "flavorManyTies": "心有灵犀，平手了 {n} 局才分出胜负！",
+    "flavorHandicapWin": "顶着让分压力逆转获胜！"
   },
   "ja": {
     "name": "日本語",
@@ -1386,15 +1482,15 @@ const messages = {
     "updateFailed": "更新できませんでした。接続を確認して再試行してください。",
     "appTitle": "後出し防止じゃんけん",
     "helpIntro": "Fair online Rock Paper Scissors using SHA-256 Commit-Reveal: both sides hash & lock their move before revealing, preventing late throws or tampering. Includes QR rooms, match agreements, handicap rules, local 2P, and offline AI practice.",
-    "tabCreate": "Host Online",
-    "tabJoin": "Join Room",
-    "tabLocal": "Local 2P",
-    "tabSolo": "Practice AI",
-    "nicknameLabel": "Nickname (optional)",
+    "tabCreate": "部屋を作る",
+    "tabJoin": "参加する",
+    "tabLocal": "同端末2人",
+    "tabSolo": "AI練習",
+    "nicknameLabel": "ニックネーム（任意）",
     "nicknamePlaceholder": "Host / Challenger",
     "player2NameLabel": "Player 2 (optional)",
-    "roomCodeLabel": "Room code",
-    "joinRoomBtn": "Join room",
+    "roomCodeLabel": "部屋番号",
+    "joinRoomBtn": "参加する",
     "formatLabel": "Match format",
     "fmtCasual": "Single round (free play)",
     "fmtCasualShort": "Free play",
@@ -1423,22 +1519,22 @@ const messages = {
     "drawHostWins": "Tie counts as Host win",
     "drawGuestWins": "Tie counts as Challenger win",
     "drawWinnerRule": "Tie counts as {name} win",
-    "createRoomBtn": "Create room & QR code",
+    "createRoomBtn": "部屋とQRを作成",
     "qrScanHint": "Scan with a phone camera to join directly.",
-    "copyInviteBtn": "Copy invite link",
-    "cancelRoomBtn": "Cancel",
+    "copyInviteBtn": "招待リンクをコピー",
+    "cancelRoomBtn": "キャンセル",
     "localIntro": "Take turns picking privately on the same device with a hand-off shield.",
-    "startLocalBtn": "Start local 2P match",
+    "startLocalBtn": "同端末で対戦開始",
     "soloIntro": "Try the commit-reveal lock flow, handicaps, and proof card against a fair random AI — works completely offline.",
-    "startSoloBtn": "Start practice match",
+    "startSoloBtn": "AI練習を開始",
     "trustSummary": "Commit-Reveal SHA-256: moves are hashed & locked before either side reveals, preventing late throws or tampering.",
-    "agreeTitle": "Match Agreement",
+    "agreeTitle": "対戦ルール確認",
     "agreeGuestSub": "Review the locked rules below before starting.",
     "agreeHostSub": "Waiting for your opponent to accept the agreement…",
     "waitingGuestAgree": "Waiting for challenger to agree…",
     "contractHashLabel": "Agreement ID",
-    "agreeAcceptBtn": "Agree & Start",
-    "agreeDeclineBtn": "Leave",
+    "agreeAcceptBtn": "同意して開始",
+    "agreeDeclineBtn": "退出",
     "oppDeclinedAgree": "Opponent declined the agreement.",
     "playersLabel": "Players",
     "firstToN": "First to {n} wins",
@@ -1454,10 +1550,10 @@ const messages = {
     "waitMoreBtn": "Keep waiting",
     "endTimeoutBtn": "End & save current score",
     "roundLabel": "Round {n}",
-    "moveScissors": "Scissors",
-    "moveRock": "Rock",
-    "movePaper": "Paper",
-    "lockMoveBtn": "🔒 Lock in move",
+    "moveScissors": "チョキ",
+    "moveRock": "グー",
+    "movePaper": "パー",
+    "lockMoveBtn": "🔒 手をロック",
     "statusChooseMove": "Choose your move",
     "statusPickedNotLocked": "Selected — tap Lock",
     "statusLocked": "Locked",
@@ -1465,22 +1561,22 @@ const messages = {
     "statusThinking": "Choosing…",
     "statusWaitingTurn": "Waiting turn…",
     "waitingOppLock": "Waiting for opponent to lock…",
-    "tieReplayBanner": "Tie! Go again",
+    "tieReplayBanner": "あいこ！もう一回",
     "tieHandicapWin": "Tie → {name} wins (handicap)",
     "roundWinnerBanner": "{name} wins!",
-    "youWinRound": "You win this round!",
-    "youLoseRound": "Opponent wins this round",
-    "verifiedFair": "Verified fair (SHA-256)",
+    "youWinRound": "勝ち！",
+    "youLoseRound": "負け",
+    "verifiedFair": "改ざん無し検証済 (SHA-256)",
     "tamperDetected": "Move tampering detected! Round voided.",
     "localPassPrompt": "Pass the device to {name}",
     "localPassReadyBtn": "I’m ready",
     "casualNextPrompt": "Want to play another round?",
-    "nextRoundBtn": "Play another round",
+    "nextRoundBtn": "もう一戦",
     "waitingOppNext": "Waiting for opponent to accept…",
     "oppReadyNext": "Opponent wants another round!",
-    "backLobbyBtn": "Back to lobby",
-    "forfeitBtn": "Forfeit",
-    "leaveRoomBtn": "Leave",
+    "backLobbyBtn": "ロビーへ",
+    "forfeitBtn": "降参",
+    "leaveRoomBtn": "退出",
     "proofOfficialBadge": "Official Result",
     "proofForfeitBadge": "Forfeit",
     "proofTimeoutBadge": "Disconnected",
@@ -1493,9 +1589,9 @@ const messages = {
     "roundTieShort": "Tie",
     "autoPickTag": "Timeout auto-pick",
     "verifiedAllCount": "{n}/{n} rounds SHA-256 verified",
-    "downloadProofBtn": "Save proof image (PNG)",
-    "copyProofBtn": "Copy result text",
-    "rematchBtn": "Rematch",
+    "downloadProofBtn": "結果画像を保存 (PNG)",
+    "copyProofBtn": "結果をコピー",
+    "rematchBtn": "再戦",
     "downloadedProof": "Proof image saved.",
     "copiedProof": "Result text copied.",
     "copiedInvite": "Room {code} invite link copied.",
@@ -1516,7 +1612,7 @@ const messages = {
     "errNetwork": "Could not reach matchmaking server. Check network or use Local 2P / Practice AI.",
     "badgeSpectator": "Spectating",
     "spectatorCount": "👀 {n}",
-    "copySpectateBtn": "Copy spectate link",
+    "copySpectateBtn": "観戦リンクをコピー",
     "spectatorWaitingAgree": "Spectating — waiting for players to start…",
     "spectatorWatching": "👀 Watching live…",
     "revealTimeoutErr": "Opponent failed to reveal move in time.",
@@ -1525,7 +1621,21 @@ const messages = {
     "proofMutualForfeitTitle": "Both Players Forfeited",
     "waitingOppRematch": "Rematch requested — waiting for opponent…",
     "oppWantsRematch": "Opponent wants a rematch! Tap Rematch to start.",
-    "spectatorDisconnectedNotice": "Spectator connection lost. Reconnecting…"
+    "spectatorDisconnectedNotice": "Spectator connection lost. Reconnecting…",
+    "tagline": "後出しなし、変更なし。フェアに勝負。",
+    "presetQuick": "⚡ クイック対戦",
+    "presetFormal": "⚖️ ルール・約束付き",
+    "trustToggle": "🔒 How does anti-cheat work?",
+    "trustStep1": "Each player seals their move inside a cryptographic envelope (SHA-256 hash) before sending.",
+    "trustStep2": "Neither side reveals until both sealed envelopes arrive — late throws are impossible.",
+    "trustStep3": "Both browsers verify the fingerprint automatically; any tampering voids the round immediately.",
+    "tapAgainLock": "Tap again to lock",
+    "inviteShareLine": "{host} invited you to Anti-Cheat RPS ({fmt})",
+    "joinPreviewHost": "{host} invited you to duel",
+    "sealMainText": "FAIR PLAY",
+    "flavorCleanSweep": "Clean sweep ({w}:0) — total domination!",
+    "flavorManyTies": "Telepathic! {n} ties before deciding the winner.",
+    "flavorHandicapWin": "Beat the handicap odds — epic comeback!"
   },
   "ko": {
     "name": "한국어",
@@ -1558,15 +1668,15 @@ const messages = {
     "updateFailed": "업데이트에 실패했습니다. 연결을 확인하고 다시 시도하세요.",
     "appTitle": "부정방지 가위바위보",
     "helpIntro": "Fair online Rock Paper Scissors using SHA-256 Commit-Reveal: both sides hash & lock their move before revealing, preventing late throws or tampering. Includes QR rooms, match agreements, handicap rules, local 2P, and offline AI practice.",
-    "tabCreate": "Host Online",
-    "tabJoin": "Join Room",
-    "tabLocal": "Local 2P",
-    "tabSolo": "Practice AI",
-    "nicknameLabel": "Nickname (optional)",
+    "tabCreate": "방 만들기",
+    "tabJoin": "방 참가",
+    "tabLocal": "같은 기기 2인",
+    "tabSolo": "AI 연습",
+    "nicknameLabel": "닉네임 (선택)",
     "nicknamePlaceholder": "Host / Challenger",
     "player2NameLabel": "Player 2 (optional)",
-    "roomCodeLabel": "Room code",
-    "joinRoomBtn": "Join room",
+    "roomCodeLabel": "방 번호",
+    "joinRoomBtn": "방 참가",
     "formatLabel": "Match format",
     "fmtCasual": "Single round (free play)",
     "fmtCasualShort": "Free play",
@@ -1595,22 +1705,22 @@ const messages = {
     "drawHostWins": "Tie counts as Host win",
     "drawGuestWins": "Tie counts as Challenger win",
     "drawWinnerRule": "Tie counts as {name} win",
-    "createRoomBtn": "Create room & QR code",
+    "createRoomBtn": "방 및 QR 만들기",
     "qrScanHint": "Scan with a phone camera to join directly.",
-    "copyInviteBtn": "Copy invite link",
-    "cancelRoomBtn": "Cancel",
+    "copyInviteBtn": "초대 링크 복사",
+    "cancelRoomBtn": "취소",
     "localIntro": "Take turns picking privately on the same device with a hand-off shield.",
-    "startLocalBtn": "Start local 2P match",
+    "startLocalBtn": "로컬 2인 시작",
     "soloIntro": "Try the commit-reveal lock flow, handicaps, and proof card against a fair random AI — works completely offline.",
-    "startSoloBtn": "Start practice match",
+    "startSoloBtn": "AI 연습 시작",
     "trustSummary": "Commit-Reveal SHA-256: moves are hashed & locked before either side reveals, preventing late throws or tampering.",
-    "agreeTitle": "Match Agreement",
+    "agreeTitle": "대전 약속 확인",
     "agreeGuestSub": "Review the locked rules below before starting.",
     "agreeHostSub": "Waiting for your opponent to accept the agreement…",
     "waitingGuestAgree": "Waiting for challenger to agree…",
     "contractHashLabel": "Agreement ID",
-    "agreeAcceptBtn": "Agree & Start",
-    "agreeDeclineBtn": "Leave",
+    "agreeAcceptBtn": "동의하고 시작",
+    "agreeDeclineBtn": "나가기",
     "oppDeclinedAgree": "Opponent declined the agreement.",
     "playersLabel": "Players",
     "firstToN": "First to {n} wins",
@@ -1626,10 +1736,10 @@ const messages = {
     "waitMoreBtn": "Keep waiting",
     "endTimeoutBtn": "End & save current score",
     "roundLabel": "Round {n}",
-    "moveScissors": "Scissors",
-    "moveRock": "Rock",
-    "movePaper": "Paper",
-    "lockMoveBtn": "🔒 Lock in move",
+    "moveScissors": "가위",
+    "moveRock": "바위",
+    "movePaper": "보",
+    "lockMoveBtn": "🔒 수 잠그기",
     "statusChooseMove": "Choose your move",
     "statusPickedNotLocked": "Selected — tap Lock",
     "statusLocked": "Locked",
@@ -1637,22 +1747,22 @@ const messages = {
     "statusThinking": "Choosing…",
     "statusWaitingTurn": "Waiting turn…",
     "waitingOppLock": "Waiting for opponent to lock…",
-    "tieReplayBanner": "Tie! Go again",
+    "tieReplayBanner": "무승부! 다시 한 번",
     "tieHandicapWin": "Tie → {name} wins (handicap)",
     "roundWinnerBanner": "{name} wins!",
-    "youWinRound": "You win this round!",
-    "youLoseRound": "Opponent wins this round",
-    "verifiedFair": "Verified fair (SHA-256)",
+    "youWinRound": "승리!",
+    "youLoseRound": "패배",
+    "verifiedFair": "무결성 검증됨 (SHA-256)",
     "tamperDetected": "Move tampering detected! Round voided.",
     "localPassPrompt": "Pass the device to {name}",
     "localPassReadyBtn": "I’m ready",
     "casualNextPrompt": "Want to play another round?",
-    "nextRoundBtn": "Play another round",
+    "nextRoundBtn": "한 판 더",
     "waitingOppNext": "Waiting for opponent to accept…",
     "oppReadyNext": "Opponent wants another round!",
-    "backLobbyBtn": "Back to lobby",
-    "forfeitBtn": "Forfeit",
-    "leaveRoomBtn": "Leave",
+    "backLobbyBtn": "로비로",
+    "forfeitBtn": "기권",
+    "leaveRoomBtn": "나가기",
     "proofOfficialBadge": "Official Result",
     "proofForfeitBadge": "Forfeit",
     "proofTimeoutBadge": "Disconnected",
@@ -1665,9 +1775,9 @@ const messages = {
     "roundTieShort": "Tie",
     "autoPickTag": "Timeout auto-pick",
     "verifiedAllCount": "{n}/{n} rounds SHA-256 verified",
-    "downloadProofBtn": "Save proof image (PNG)",
-    "copyProofBtn": "Copy result text",
-    "rematchBtn": "Rematch",
+    "downloadProofBtn": "결과 증명 이미지 (PNG)",
+    "copyProofBtn": "결과 복사",
+    "rematchBtn": "재대결",
     "downloadedProof": "Proof image saved.",
     "copiedProof": "Result text copied.",
     "copiedInvite": "Room {code} invite link copied.",
@@ -1688,7 +1798,7 @@ const messages = {
     "errNetwork": "Could not reach matchmaking server. Check network or use Local 2P / Practice AI.",
     "badgeSpectator": "Spectating",
     "spectatorCount": "👀 {n}",
-    "copySpectateBtn": "Copy spectate link",
+    "copySpectateBtn": "관전 링크 복사",
     "spectatorWaitingAgree": "Spectating — waiting for players to start…",
     "spectatorWatching": "👀 Watching live…",
     "revealTimeoutErr": "Opponent failed to reveal move in time.",
@@ -1697,7 +1807,21 @@ const messages = {
     "proofMutualForfeitTitle": "Both Players Forfeited",
     "waitingOppRematch": "Rematch requested — waiting for opponent…",
     "oppWantsRematch": "Opponent wants a rematch! Tap Rematch to start.",
-    "spectatorDisconnectedNotice": "Spectator connection lost. Reconnecting…"
+    "spectatorDisconnectedNotice": "Spectator connection lost. Reconnecting…",
+    "tagline": "늦내기 불가, 번복 불가. 공정한 한 판.",
+    "presetQuick": "⚡ 빠른 가위바위보",
+    "presetFormal": "⚖️ 공식 약속 대전",
+    "trustToggle": "🔒 How does anti-cheat work?",
+    "trustStep1": "Each player seals their move inside a cryptographic envelope (SHA-256 hash) before sending.",
+    "trustStep2": "Neither side reveals until both sealed envelopes arrive — late throws are impossible.",
+    "trustStep3": "Both browsers verify the fingerprint automatically; any tampering voids the round immediately.",
+    "tapAgainLock": "Tap again to lock",
+    "inviteShareLine": "{host} invited you to Anti-Cheat RPS ({fmt})",
+    "joinPreviewHost": "{host} invited you to duel",
+    "sealMainText": "FAIR PLAY",
+    "flavorCleanSweep": "Clean sweep ({w}:0) — total domination!",
+    "flavorManyTies": "Telepathic! {n} ties before deciding the winner.",
+    "flavorHandicapWin": "Beat the handicap odds — epic comeback!"
   },
   "es": {
     "name": "Español",
@@ -1730,15 +1854,15 @@ const messages = {
     "updateFailed": "No se pudo actualizar. Comprueba la conexión y vuelve a intentarlo.",
     "appTitle": "Piedra, papel o tijera sin trampas",
     "helpIntro": "Fair online Rock Paper Scissors using SHA-256 Commit-Reveal: both sides hash & lock their move before revealing, preventing late throws or tampering. Includes QR rooms, match agreements, handicap rules, local 2P, and offline AI practice.",
-    "tabCreate": "Host Online",
-    "tabJoin": "Join Room",
-    "tabLocal": "Local 2P",
-    "tabSolo": "Practice AI",
-    "nicknameLabel": "Nickname (optional)",
+    "tabCreate": "Crear sala",
+    "tabJoin": "Unirse",
+    "tabLocal": "2P Local",
+    "tabSolo": "Práctica IA",
+    "nicknameLabel": "Apodo (opcional)",
     "nicknamePlaceholder": "Host / Challenger",
     "player2NameLabel": "Player 2 (optional)",
-    "roomCodeLabel": "Room code",
-    "joinRoomBtn": "Join room",
+    "roomCodeLabel": "Código",
+    "joinRoomBtn": "Unirse a la sala",
     "formatLabel": "Match format",
     "fmtCasual": "Single round (free play)",
     "fmtCasualShort": "Free play",
@@ -1767,22 +1891,22 @@ const messages = {
     "drawHostWins": "Tie counts as Host win",
     "drawGuestWins": "Tie counts as Challenger win",
     "drawWinnerRule": "Tie counts as {name} win",
-    "createRoomBtn": "Create room & QR code",
+    "createRoomBtn": "Crear sala y QR",
     "qrScanHint": "Scan with a phone camera to join directly.",
-    "copyInviteBtn": "Copy invite link",
-    "cancelRoomBtn": "Cancel",
+    "copyInviteBtn": "Copiar enlace",
+    "cancelRoomBtn": "Cancelar",
     "localIntro": "Take turns picking privately on the same device with a hand-off shield.",
-    "startLocalBtn": "Start local 2P match",
+    "startLocalBtn": "Iniciar 2P local",
     "soloIntro": "Try the commit-reveal lock flow, handicaps, and proof card against a fair random AI — works completely offline.",
-    "startSoloBtn": "Start practice match",
+    "startSoloBtn": "Practicar con IA",
     "trustSummary": "Commit-Reveal SHA-256: moves are hashed & locked before either side reveals, preventing late throws or tampering.",
-    "agreeTitle": "Match Agreement",
+    "agreeTitle": "Acuerdo de partida",
     "agreeGuestSub": "Review the locked rules below before starting.",
     "agreeHostSub": "Waiting for your opponent to accept the agreement…",
     "waitingGuestAgree": "Waiting for challenger to agree…",
     "contractHashLabel": "Agreement ID",
-    "agreeAcceptBtn": "Agree & Start",
-    "agreeDeclineBtn": "Leave",
+    "agreeAcceptBtn": "Aceptar y empezar",
+    "agreeDeclineBtn": "Salir",
     "oppDeclinedAgree": "Opponent declined the agreement.",
     "playersLabel": "Players",
     "firstToN": "First to {n} wins",
@@ -1798,10 +1922,10 @@ const messages = {
     "waitMoreBtn": "Keep waiting",
     "endTimeoutBtn": "End & save current score",
     "roundLabel": "Round {n}",
-    "moveScissors": "Scissors",
-    "moveRock": "Rock",
-    "movePaper": "Paper",
-    "lockMoveBtn": "🔒 Lock in move",
+    "moveScissors": "Tijera",
+    "moveRock": "Piedra",
+    "movePaper": "Papel",
+    "lockMoveBtn": "🔒 Fijar jugada",
     "statusChooseMove": "Choose your move",
     "statusPickedNotLocked": "Selected — tap Lock",
     "statusLocked": "Locked",
@@ -1809,22 +1933,22 @@ const messages = {
     "statusThinking": "Choosing…",
     "statusWaitingTurn": "Waiting turn…",
     "waitingOppLock": "Waiting for opponent to lock…",
-    "tieReplayBanner": "Tie! Go again",
+    "tieReplayBanner": "¡Empate! Otra vez",
     "tieHandicapWin": "Tie → {name} wins (handicap)",
     "roundWinnerBanner": "{name} wins!",
-    "youWinRound": "You win this round!",
-    "youLoseRound": "Opponent wins this round",
+    "youWinRound": "¡Ganaste!",
+    "youLoseRound": "Perdiste esta ronda",
     "verifiedFair": "Verified fair (SHA-256)",
     "tamperDetected": "Move tampering detected! Round voided.",
     "localPassPrompt": "Pass the device to {name}",
     "localPassReadyBtn": "I’m ready",
     "casualNextPrompt": "Want to play another round?",
-    "nextRoundBtn": "Play another round",
+    "nextRoundBtn": "Otra ronda",
     "waitingOppNext": "Waiting for opponent to accept…",
     "oppReadyNext": "Opponent wants another round!",
-    "backLobbyBtn": "Back to lobby",
-    "forfeitBtn": "Forfeit",
-    "leaveRoomBtn": "Leave",
+    "backLobbyBtn": "Volver",
+    "forfeitBtn": "Rendirse",
+    "leaveRoomBtn": "Salir",
     "proofOfficialBadge": "Official Result",
     "proofForfeitBadge": "Forfeit",
     "proofTimeoutBadge": "Disconnected",
@@ -1837,9 +1961,9 @@ const messages = {
     "roundTieShort": "Tie",
     "autoPickTag": "Timeout auto-pick",
     "verifiedAllCount": "{n}/{n} rounds SHA-256 verified",
-    "downloadProofBtn": "Save proof image (PNG)",
-    "copyProofBtn": "Copy result text",
-    "rematchBtn": "Rematch",
+    "downloadProofBtn": "Guardar prueba (PNG)",
+    "copyProofBtn": "Copiar resultado",
+    "rematchBtn": "Revancha",
     "downloadedProof": "Proof image saved.",
     "copiedProof": "Result text copied.",
     "copiedInvite": "Room {code} invite link copied.",
@@ -1869,7 +1993,21 @@ const messages = {
     "proofMutualForfeitTitle": "Both Players Forfeited",
     "waitingOppRematch": "Rematch requested — waiting for opponent…",
     "oppWantsRematch": "Opponent wants a rematch! Tap Rematch to start.",
-    "spectatorDisconnectedNotice": "Spectator connection lost. Reconnecting…"
+    "spectatorDisconnectedNotice": "Spectator connection lost. Reconnecting…",
+    "tagline": "Sin jugadas tardías ni cambios. Solo juego justo.",
+    "presetQuick": "⚡ Duelo rápido",
+    "presetFormal": "⚖️ Acuerdo formal",
+    "trustToggle": "🔒 How does anti-cheat work?",
+    "trustStep1": "Each player seals their move inside a cryptographic envelope (SHA-256 hash) before sending.",
+    "trustStep2": "Neither side reveals until both sealed envelopes arrive — late throws are impossible.",
+    "trustStep3": "Both browsers verify the fingerprint automatically; any tampering voids the round immediately.",
+    "tapAgainLock": "Tap again to lock",
+    "inviteShareLine": "{host} invited you to Anti-Cheat RPS ({fmt})",
+    "joinPreviewHost": "{host} invited you to duel",
+    "sealMainText": "FAIR PLAY",
+    "flavorCleanSweep": "Clean sweep ({w}:0) — total domination!",
+    "flavorManyTies": "Telepathic! {n} ties before deciding the winner.",
+    "flavorHandicapWin": "Beat the handicap odds — epic comeback!"
   },
   "pt": {
     "name": "Português",
@@ -1902,15 +2040,15 @@ const messages = {
     "updateFailed": "Falha ao atualizar. Confira a conexão e tente novamente.",
     "appTitle": "Pedra, Papel e Tesoura sem Trapaça",
     "helpIntro": "Fair online Rock Paper Scissors using SHA-256 Commit-Reveal: both sides hash & lock their move before revealing, preventing late throws or tampering. Includes QR rooms, match agreements, handicap rules, local 2P, and offline AI practice.",
-    "tabCreate": "Host Online",
-    "tabJoin": "Join Room",
-    "tabLocal": "Local 2P",
-    "tabSolo": "Practice AI",
-    "nicknameLabel": "Nickname (optional)",
+    "tabCreate": "Criar sala",
+    "tabJoin": "Entrar",
+    "tabLocal": "2P Local",
+    "tabSolo": "Treino IA",
+    "nicknameLabel": "Apelido (opcional)",
     "nicknamePlaceholder": "Host / Challenger",
     "player2NameLabel": "Player 2 (optional)",
-    "roomCodeLabel": "Room code",
-    "joinRoomBtn": "Join room",
+    "roomCodeLabel": "Código",
+    "joinRoomBtn": "Entrar na sala",
     "formatLabel": "Match format",
     "fmtCasual": "Single round (free play)",
     "fmtCasualShort": "Free play",
@@ -1939,22 +2077,22 @@ const messages = {
     "drawHostWins": "Tie counts as Host win",
     "drawGuestWins": "Tie counts as Challenger win",
     "drawWinnerRule": "Tie counts as {name} win",
-    "createRoomBtn": "Create room & QR code",
+    "createRoomBtn": "Criar sala e QR",
     "qrScanHint": "Scan with a phone camera to join directly.",
-    "copyInviteBtn": "Copy invite link",
-    "cancelRoomBtn": "Cancel",
+    "copyInviteBtn": "Copiar link",
+    "cancelRoomBtn": "Cancelar",
     "localIntro": "Take turns picking privately on the same device with a hand-off shield.",
-    "startLocalBtn": "Start local 2P match",
+    "startLocalBtn": "Iniciar 2P local",
     "soloIntro": "Try the commit-reveal lock flow, handicaps, and proof card against a fair random AI — works completely offline.",
-    "startSoloBtn": "Start practice match",
+    "startSoloBtn": "Treinar com IA",
     "trustSummary": "Commit-Reveal SHA-256: moves are hashed & locked before either side reveals, preventing late throws or tampering.",
-    "agreeTitle": "Match Agreement",
+    "agreeTitle": "Acordo da partida",
     "agreeGuestSub": "Review the locked rules below before starting.",
     "agreeHostSub": "Waiting for your opponent to accept the agreement…",
     "waitingGuestAgree": "Waiting for challenger to agree…",
     "contractHashLabel": "Agreement ID",
-    "agreeAcceptBtn": "Agree & Start",
-    "agreeDeclineBtn": "Leave",
+    "agreeAcceptBtn": "Aceitar e jogar",
+    "agreeDeclineBtn": "Sair",
     "oppDeclinedAgree": "Opponent declined the agreement.",
     "playersLabel": "Players",
     "firstToN": "First to {n} wins",
@@ -1970,10 +2108,10 @@ const messages = {
     "waitMoreBtn": "Keep waiting",
     "endTimeoutBtn": "End & save current score",
     "roundLabel": "Round {n}",
-    "moveScissors": "Scissors",
-    "moveRock": "Rock",
-    "movePaper": "Paper",
-    "lockMoveBtn": "🔒 Lock in move",
+    "moveScissors": "Tesoura",
+    "moveRock": "Pedra",
+    "movePaper": "Papel",
+    "lockMoveBtn": "🔒 Travar jogada",
     "statusChooseMove": "Choose your move",
     "statusPickedNotLocked": "Selected — tap Lock",
     "statusLocked": "Locked",
@@ -1981,22 +2119,22 @@ const messages = {
     "statusThinking": "Choosing…",
     "statusWaitingTurn": "Waiting turn…",
     "waitingOppLock": "Waiting for opponent to lock…",
-    "tieReplayBanner": "Tie! Go again",
+    "tieReplayBanner": "Empate! De novo",
     "tieHandicapWin": "Tie → {name} wins (handicap)",
     "roundWinnerBanner": "{name} wins!",
-    "youWinRound": "You win this round!",
-    "youLoseRound": "Opponent wins this round",
+    "youWinRound": "Você venceu!",
+    "youLoseRound": "Você perdeu",
     "verifiedFair": "Verified fair (SHA-256)",
     "tamperDetected": "Move tampering detected! Round voided.",
     "localPassPrompt": "Pass the device to {name}",
     "localPassReadyBtn": "I’m ready",
     "casualNextPrompt": "Want to play another round?",
-    "nextRoundBtn": "Play another round",
+    "nextRoundBtn": "Outra rodada",
     "waitingOppNext": "Waiting for opponent to accept…",
     "oppReadyNext": "Opponent wants another round!",
-    "backLobbyBtn": "Back to lobby",
-    "forfeitBtn": "Forfeit",
-    "leaveRoomBtn": "Leave",
+    "backLobbyBtn": "Voltar",
+    "forfeitBtn": "Desistir",
+    "leaveRoomBtn": "Sair",
     "proofOfficialBadge": "Official Result",
     "proofForfeitBadge": "Forfeit",
     "proofTimeoutBadge": "Disconnected",
@@ -2009,9 +2147,9 @@ const messages = {
     "roundTieShort": "Tie",
     "autoPickTag": "Timeout auto-pick",
     "verifiedAllCount": "{n}/{n} rounds SHA-256 verified",
-    "downloadProofBtn": "Save proof image (PNG)",
-    "copyProofBtn": "Copy result text",
-    "rematchBtn": "Rematch",
+    "downloadProofBtn": "Salvar prova (PNG)",
+    "copyProofBtn": "Copiar resultado",
+    "rematchBtn": "Revanche",
     "downloadedProof": "Proof image saved.",
     "copiedProof": "Result text copied.",
     "copiedInvite": "Room {code} invite link copied.",
@@ -2041,7 +2179,21 @@ const messages = {
     "proofMutualForfeitTitle": "Both Players Forfeited",
     "waitingOppRematch": "Rematch requested — waiting for opponent…",
     "oppWantsRematch": "Opponent wants a rematch! Tap Rematch to start.",
-    "spectatorDisconnectedNotice": "Spectator connection lost. Reconnecting…"
+    "spectatorDisconnectedNotice": "Spectator connection lost. Reconnecting…",
+    "tagline": "Sem atrasos, sem trapaça. Apenas jogo justo.",
+    "presetQuick": "⚡ Partida rápida",
+    "presetFormal": "⚖️ Acordo formal",
+    "trustToggle": "🔒 How does anti-cheat work?",
+    "trustStep1": "Each player seals their move inside a cryptographic envelope (SHA-256 hash) before sending.",
+    "trustStep2": "Neither side reveals until both sealed envelopes arrive — late throws are impossible.",
+    "trustStep3": "Both browsers verify the fingerprint automatically; any tampering voids the round immediately.",
+    "tapAgainLock": "Tap again to lock",
+    "inviteShareLine": "{host} invited you to Anti-Cheat RPS ({fmt})",
+    "joinPreviewHost": "{host} invited you to duel",
+    "sealMainText": "FAIR PLAY",
+    "flavorCleanSweep": "Clean sweep ({w}:0) — total domination!",
+    "flavorManyTies": "Telepathic! {n} ties before deciding the winner.",
+    "flavorHandicapWin": "Beat the handicap odds — epic comeback!"
   },
   "fr": {
     "name": "Français",
@@ -2074,15 +2226,15 @@ const messages = {
     "updateFailed": "Échec de la mise à jour. Vérifiez la connexion et réessayez.",
     "appTitle": "Pierre-Feuille-Ciseaux anti-triche",
     "helpIntro": "Fair online Rock Paper Scissors using SHA-256 Commit-Reveal: both sides hash & lock their move before revealing, preventing late throws or tampering. Includes QR rooms, match agreements, handicap rules, local 2P, and offline AI practice.",
-    "tabCreate": "Host Online",
-    "tabJoin": "Join Room",
-    "tabLocal": "Local 2P",
-    "tabSolo": "Practice AI",
-    "nicknameLabel": "Nickname (optional)",
+    "tabCreate": "Créer",
+    "tabJoin": "Rejoindre",
+    "tabLocal": "2J Local",
+    "tabSolo": "Entraînement IA",
+    "nicknameLabel": "Pseudo (facultatif)",
     "nicknamePlaceholder": "Host / Challenger",
     "player2NameLabel": "Player 2 (optional)",
-    "roomCodeLabel": "Room code",
-    "joinRoomBtn": "Join room",
+    "roomCodeLabel": "Code",
+    "joinRoomBtn": "Rejoindre la salle",
     "formatLabel": "Match format",
     "fmtCasual": "Single round (free play)",
     "fmtCasualShort": "Free play",
@@ -2111,22 +2263,22 @@ const messages = {
     "drawHostWins": "Tie counts as Host win",
     "drawGuestWins": "Tie counts as Challenger win",
     "drawWinnerRule": "Tie counts as {name} win",
-    "createRoomBtn": "Create room & QR code",
+    "createRoomBtn": "Créer salle et QR",
     "qrScanHint": "Scan with a phone camera to join directly.",
-    "copyInviteBtn": "Copy invite link",
-    "cancelRoomBtn": "Cancel",
+    "copyInviteBtn": "Copier le lien",
+    "cancelRoomBtn": "Annuler",
     "localIntro": "Take turns picking privately on the same device with a hand-off shield.",
-    "startLocalBtn": "Start local 2P match",
+    "startLocalBtn": "Lancer 2J local",
     "soloIntro": "Try the commit-reveal lock flow, handicaps, and proof card against a fair random AI — works completely offline.",
-    "startSoloBtn": "Start practice match",
+    "startSoloBtn": "Jouer contre l’IA",
     "trustSummary": "Commit-Reveal SHA-256: moves are hashed & locked before either side reveals, preventing late throws or tampering.",
-    "agreeTitle": "Match Agreement",
+    "agreeTitle": "Accord de partie",
     "agreeGuestSub": "Review the locked rules below before starting.",
     "agreeHostSub": "Waiting for your opponent to accept the agreement…",
     "waitingGuestAgree": "Waiting for challenger to agree…",
     "contractHashLabel": "Agreement ID",
-    "agreeAcceptBtn": "Agree & Start",
-    "agreeDeclineBtn": "Leave",
+    "agreeAcceptBtn": "Accepter et jouer",
+    "agreeDeclineBtn": "Quitter",
     "oppDeclinedAgree": "Opponent declined the agreement.",
     "playersLabel": "Players",
     "firstToN": "First to {n} wins",
@@ -2142,10 +2294,10 @@ const messages = {
     "waitMoreBtn": "Keep waiting",
     "endTimeoutBtn": "End & save current score",
     "roundLabel": "Round {n}",
-    "moveScissors": "Scissors",
-    "moveRock": "Rock",
-    "movePaper": "Paper",
-    "lockMoveBtn": "🔒 Lock in move",
+    "moveScissors": "Ciseaux",
+    "moveRock": "Pierre",
+    "movePaper": "Feuille",
+    "lockMoveBtn": "🔒 Verrouiller",
     "statusChooseMove": "Choose your move",
     "statusPickedNotLocked": "Selected — tap Lock",
     "statusLocked": "Locked",
@@ -2153,22 +2305,22 @@ const messages = {
     "statusThinking": "Choosing…",
     "statusWaitingTurn": "Waiting turn…",
     "waitingOppLock": "Waiting for opponent to lock…",
-    "tieReplayBanner": "Tie! Go again",
+    "tieReplayBanner": "Égalité ! On rejoue",
     "tieHandicapWin": "Tie → {name} wins (handicap)",
     "roundWinnerBanner": "{name} wins!",
-    "youWinRound": "You win this round!",
-    "youLoseRound": "Opponent wins this round",
+    "youWinRound": "Gagné !",
+    "youLoseRound": "Perdu",
     "verifiedFair": "Verified fair (SHA-256)",
     "tamperDetected": "Move tampering detected! Round voided.",
     "localPassPrompt": "Pass the device to {name}",
     "localPassReadyBtn": "I’m ready",
     "casualNextPrompt": "Want to play another round?",
-    "nextRoundBtn": "Play another round",
+    "nextRoundBtn": "Rejouer",
     "waitingOppNext": "Waiting for opponent to accept…",
     "oppReadyNext": "Opponent wants another round!",
-    "backLobbyBtn": "Back to lobby",
-    "forfeitBtn": "Forfeit",
-    "leaveRoomBtn": "Leave",
+    "backLobbyBtn": "Retour",
+    "forfeitBtn": "Abandonner",
+    "leaveRoomBtn": "Quitter",
     "proofOfficialBadge": "Official Result",
     "proofForfeitBadge": "Forfeit",
     "proofTimeoutBadge": "Disconnected",
@@ -2181,9 +2333,9 @@ const messages = {
     "roundTieShort": "Tie",
     "autoPickTag": "Timeout auto-pick",
     "verifiedAllCount": "{n}/{n} rounds SHA-256 verified",
-    "downloadProofBtn": "Save proof image (PNG)",
-    "copyProofBtn": "Copy result text",
-    "rematchBtn": "Rematch",
+    "downloadProofBtn": "Enregistrer la preuve (PNG)",
+    "copyProofBtn": "Copier le résultat",
+    "rematchBtn": "Revanche",
     "downloadedProof": "Proof image saved.",
     "copiedProof": "Result text copied.",
     "copiedInvite": "Room {code} invite link copied.",
@@ -2213,7 +2365,21 @@ const messages = {
     "proofMutualForfeitTitle": "Both Players Forfeited",
     "waitingOppRematch": "Rematch requested — waiting for opponent…",
     "oppWantsRematch": "Opponent wants a rematch! Tap Rematch to start.",
-    "spectatorDisconnectedNotice": "Spectator connection lost. Reconnecting…"
+    "spectatorDisconnectedNotice": "Spectator connection lost. Reconnecting…",
+    "tagline": "Pas de coup tardif, pas de changement. Jeu équitable.",
+    "presetQuick": "⚡ Partie rapide",
+    "presetFormal": "⚖️ Accord formel",
+    "trustToggle": "🔒 How does anti-cheat work?",
+    "trustStep1": "Each player seals their move inside a cryptographic envelope (SHA-256 hash) before sending.",
+    "trustStep2": "Neither side reveals until both sealed envelopes arrive — late throws are impossible.",
+    "trustStep3": "Both browsers verify the fingerprint automatically; any tampering voids the round immediately.",
+    "tapAgainLock": "Tap again to lock",
+    "inviteShareLine": "{host} invited you to Anti-Cheat RPS ({fmt})",
+    "joinPreviewHost": "{host} invited you to duel",
+    "sealMainText": "FAIR PLAY",
+    "flavorCleanSweep": "Clean sweep ({w}:0) — total domination!",
+    "flavorManyTies": "Telepathic! {n} ties before deciding the winner.",
+    "flavorHandicapWin": "Beat the handicap odds — epic comeback!"
   },
   "de": {
     "name": "Deutsch",
@@ -2246,15 +2412,15 @@ const messages = {
     "updateFailed": "Update fehlgeschlagen. Prüfe die Verbindung und versuche es erneut.",
     "appTitle": "Schere-Stein-Papier (Anti-Cheat)",
     "helpIntro": "Fair online Rock Paper Scissors using SHA-256 Commit-Reveal: both sides hash & lock their move before revealing, preventing late throws or tampering. Includes QR rooms, match agreements, handicap rules, local 2P, and offline AI practice.",
-    "tabCreate": "Host Online",
-    "tabJoin": "Join Room",
-    "tabLocal": "Local 2P",
-    "tabSolo": "Practice AI",
-    "nicknameLabel": "Nickname (optional)",
+    "tabCreate": "Erstellen",
+    "tabJoin": "Beitreten",
+    "tabLocal": "Lokal 2P",
+    "tabSolo": "KI-Übung",
+    "nicknameLabel": "Name (optional)",
     "nicknamePlaceholder": "Host / Challenger",
     "player2NameLabel": "Player 2 (optional)",
-    "roomCodeLabel": "Room code",
-    "joinRoomBtn": "Join room",
+    "roomCodeLabel": "Raumcode",
+    "joinRoomBtn": "Raum beitreten",
     "formatLabel": "Match format",
     "fmtCasual": "Single round (free play)",
     "fmtCasualShort": "Free play",
@@ -2283,22 +2449,22 @@ const messages = {
     "drawHostWins": "Tie counts as Host win",
     "drawGuestWins": "Tie counts as Challenger win",
     "drawWinnerRule": "Tie counts as {name} win",
-    "createRoomBtn": "Create room & QR code",
+    "createRoomBtn": "Raum & QR erstellen",
     "qrScanHint": "Scan with a phone camera to join directly.",
-    "copyInviteBtn": "Copy invite link",
-    "cancelRoomBtn": "Cancel",
+    "copyInviteBtn": "Link kopieren",
+    "cancelRoomBtn": "Abbrechen",
     "localIntro": "Take turns picking privately on the same device with a hand-off shield.",
-    "startLocalBtn": "Start local 2P match",
+    "startLocalBtn": "Lokal 2P starten",
     "soloIntro": "Try the commit-reveal lock flow, handicaps, and proof card against a fair random AI — works completely offline.",
-    "startSoloBtn": "Start practice match",
+    "startSoloBtn": "Gegen KI üben",
     "trustSummary": "Commit-Reveal SHA-256: moves are hashed & locked before either side reveals, preventing late throws or tampering.",
-    "agreeTitle": "Match Agreement",
+    "agreeTitle": "Spielvereinbarung",
     "agreeGuestSub": "Review the locked rules below before starting.",
     "agreeHostSub": "Waiting for your opponent to accept the agreement…",
     "waitingGuestAgree": "Waiting for challenger to agree…",
     "contractHashLabel": "Agreement ID",
-    "agreeAcceptBtn": "Agree & Start",
-    "agreeDeclineBtn": "Leave",
+    "agreeAcceptBtn": "Zustimmen & starten",
+    "agreeDeclineBtn": "Verlassen",
     "oppDeclinedAgree": "Opponent declined the agreement.",
     "playersLabel": "Players",
     "firstToN": "First to {n} wins",
@@ -2314,10 +2480,10 @@ const messages = {
     "waitMoreBtn": "Keep waiting",
     "endTimeoutBtn": "End & save current score",
     "roundLabel": "Round {n}",
-    "moveScissors": "Scissors",
-    "moveRock": "Rock",
-    "movePaper": "Paper",
-    "lockMoveBtn": "🔒 Lock in move",
+    "moveScissors": "Schere",
+    "moveRock": "Stein",
+    "movePaper": "Papier",
+    "lockMoveBtn": "🔒 Zug sperren",
     "statusChooseMove": "Choose your move",
     "statusPickedNotLocked": "Selected — tap Lock",
     "statusLocked": "Locked",
@@ -2325,22 +2491,22 @@ const messages = {
     "statusThinking": "Choosing…",
     "statusWaitingTurn": "Waiting turn…",
     "waitingOppLock": "Waiting for opponent to lock…",
-    "tieReplayBanner": "Tie! Go again",
+    "tieReplayBanner": "Unentschieden! Nochmal",
     "tieHandicapWin": "Tie → {name} wins (handicap)",
     "roundWinnerBanner": "{name} wins!",
-    "youWinRound": "You win this round!",
-    "youLoseRound": "Opponent wins this round",
+    "youWinRound": "Gewonnen!",
+    "youLoseRound": "Verloren",
     "verifiedFair": "Verified fair (SHA-256)",
     "tamperDetected": "Move tampering detected! Round voided.",
     "localPassPrompt": "Pass the device to {name}",
     "localPassReadyBtn": "I’m ready",
     "casualNextPrompt": "Want to play another round?",
-    "nextRoundBtn": "Play another round",
+    "nextRoundBtn": "Noch eine Runde",
     "waitingOppNext": "Waiting for opponent to accept…",
     "oppReadyNext": "Opponent wants another round!",
-    "backLobbyBtn": "Back to lobby",
-    "forfeitBtn": "Forfeit",
-    "leaveRoomBtn": "Leave",
+    "backLobbyBtn": "Zurück",
+    "forfeitBtn": "Aufgeben",
+    "leaveRoomBtn": "Verlassen",
     "proofOfficialBadge": "Official Result",
     "proofForfeitBadge": "Forfeit",
     "proofTimeoutBadge": "Disconnected",
@@ -2353,9 +2519,9 @@ const messages = {
     "roundTieShort": "Tie",
     "autoPickTag": "Timeout auto-pick",
     "verifiedAllCount": "{n}/{n} rounds SHA-256 verified",
-    "downloadProofBtn": "Save proof image (PNG)",
-    "copyProofBtn": "Copy result text",
-    "rematchBtn": "Rematch",
+    "downloadProofBtn": "Beweisbild speichern (PNG)",
+    "copyProofBtn": "Ergebnis kopieren",
+    "rematchBtn": "Revanche",
     "downloadedProof": "Proof image saved.",
     "copiedProof": "Result text copied.",
     "copiedInvite": "Room {code} invite link copied.",
@@ -2385,7 +2551,21 @@ const messages = {
     "proofMutualForfeitTitle": "Both Players Forfeited",
     "waitingOppRematch": "Rematch requested — waiting for opponent…",
     "oppWantsRematch": "Opponent wants a rematch! Tap Rematch to start.",
-    "spectatorDisconnectedNotice": "Spectator connection lost. Reconnecting…"
+    "spectatorDisconnectedNotice": "Spectator connection lost. Reconnecting…",
+    "tagline": "Kein Nachziehen, kein Ändern. Einfach fair.",
+    "presetQuick": "⚡ Schnellspiel",
+    "presetFormal": "⚖️ Feste Vereinbarung",
+    "trustToggle": "🔒 How does anti-cheat work?",
+    "trustStep1": "Each player seals their move inside a cryptographic envelope (SHA-256 hash) before sending.",
+    "trustStep2": "Neither side reveals until both sealed envelopes arrive — late throws are impossible.",
+    "trustStep3": "Both browsers verify the fingerprint automatically; any tampering voids the round immediately.",
+    "tapAgainLock": "Tap again to lock",
+    "inviteShareLine": "{host} invited you to Anti-Cheat RPS ({fmt})",
+    "joinPreviewHost": "{host} invited you to duel",
+    "sealMainText": "FAIR PLAY",
+    "flavorCleanSweep": "Clean sweep ({w}:0) — total domination!",
+    "flavorManyTies": "Telepathic! {n} ties before deciding the winner.",
+    "flavorHandicapWin": "Beat the handicap odds — epic comeback!"
   },
   "it": {
     "name": "Italiano",
@@ -2418,15 +2598,15 @@ const messages = {
     "updateFailed": "Aggiornamento non riuscito. Verifica la connessione e riprova.",
     "appTitle": "Sasso Carta Forbice anti-trucco",
     "helpIntro": "Fair online Rock Paper Scissors using SHA-256 Commit-Reveal: both sides hash & lock their move before revealing, preventing late throws or tampering. Includes QR rooms, match agreements, handicap rules, local 2P, and offline AI practice.",
-    "tabCreate": "Host Online",
-    "tabJoin": "Join Room",
-    "tabLocal": "Local 2P",
-    "tabSolo": "Practice AI",
-    "nicknameLabel": "Nickname (optional)",
+    "tabCreate": "Crea stanza",
+    "tabJoin": "Entra",
+    "tabLocal": "2G Locale",
+    "tabSolo": "Pratica IA",
+    "nicknameLabel": "Nome (opzionale)",
     "nicknamePlaceholder": "Host / Challenger",
     "player2NameLabel": "Player 2 (optional)",
-    "roomCodeLabel": "Room code",
-    "joinRoomBtn": "Join room",
+    "roomCodeLabel": "Codice",
+    "joinRoomBtn": "Entra nella stanza",
     "formatLabel": "Match format",
     "fmtCasual": "Single round (free play)",
     "fmtCasualShort": "Free play",
@@ -2455,22 +2635,22 @@ const messages = {
     "drawHostWins": "Tie counts as Host win",
     "drawGuestWins": "Tie counts as Challenger win",
     "drawWinnerRule": "Tie counts as {name} win",
-    "createRoomBtn": "Create room & QR code",
+    "createRoomBtn": "Crea stanza e QR",
     "qrScanHint": "Scan with a phone camera to join directly.",
-    "copyInviteBtn": "Copy invite link",
-    "cancelRoomBtn": "Cancel",
+    "copyInviteBtn": "Copia link",
+    "cancelRoomBtn": "Annulla",
     "localIntro": "Take turns picking privately on the same device with a hand-off shield.",
-    "startLocalBtn": "Start local 2P match",
+    "startLocalBtn": "Avvia 2G locale",
     "soloIntro": "Try the commit-reveal lock flow, handicaps, and proof card against a fair random AI — works completely offline.",
-    "startSoloBtn": "Start practice match",
+    "startSoloBtn": "Allenati con IA",
     "trustSummary": "Commit-Reveal SHA-256: moves are hashed & locked before either side reveals, preventing late throws or tampering.",
-    "agreeTitle": "Match Agreement",
+    "agreeTitle": "Accordo di sfida",
     "agreeGuestSub": "Review the locked rules below before starting.",
     "agreeHostSub": "Waiting for your opponent to accept the agreement…",
     "waitingGuestAgree": "Waiting for challenger to agree…",
     "contractHashLabel": "Agreement ID",
-    "agreeAcceptBtn": "Agree & Start",
-    "agreeDeclineBtn": "Leave",
+    "agreeAcceptBtn": "Accetta e inizia",
+    "agreeDeclineBtn": "Esci",
     "oppDeclinedAgree": "Opponent declined the agreement.",
     "playersLabel": "Players",
     "firstToN": "First to {n} wins",
@@ -2486,10 +2666,10 @@ const messages = {
     "waitMoreBtn": "Keep waiting",
     "endTimeoutBtn": "End & save current score",
     "roundLabel": "Round {n}",
-    "moveScissors": "Scissors",
-    "moveRock": "Rock",
-    "movePaper": "Paper",
-    "lockMoveBtn": "🔒 Lock in move",
+    "moveScissors": "Forbice",
+    "moveRock": "Sasso",
+    "movePaper": "Carta",
+    "lockMoveBtn": "🔒 Blocca mossa",
     "statusChooseMove": "Choose your move",
     "statusPickedNotLocked": "Selected — tap Lock",
     "statusLocked": "Locked",
@@ -2497,22 +2677,22 @@ const messages = {
     "statusThinking": "Choosing…",
     "statusWaitingTurn": "Waiting turn…",
     "waitingOppLock": "Waiting for opponent to lock…",
-    "tieReplayBanner": "Tie! Go again",
+    "tieReplayBanner": "Pareggio! Ancora",
     "tieHandicapWin": "Tie → {name} wins (handicap)",
     "roundWinnerBanner": "{name} wins!",
-    "youWinRound": "You win this round!",
-    "youLoseRound": "Opponent wins this round",
+    "youWinRound": "Hai vinto!",
+    "youLoseRound": "Hai perso",
     "verifiedFair": "Verified fair (SHA-256)",
     "tamperDetected": "Move tampering detected! Round voided.",
     "localPassPrompt": "Pass the device to {name}",
     "localPassReadyBtn": "I’m ready",
     "casualNextPrompt": "Want to play another round?",
-    "nextRoundBtn": "Play another round",
+    "nextRoundBtn": "Un altro turno",
     "waitingOppNext": "Waiting for opponent to accept…",
     "oppReadyNext": "Opponent wants another round!",
-    "backLobbyBtn": "Back to lobby",
-    "forfeitBtn": "Forfeit",
-    "leaveRoomBtn": "Leave",
+    "backLobbyBtn": "Indietro",
+    "forfeitBtn": "Arrenditi",
+    "leaveRoomBtn": "Esci",
     "proofOfficialBadge": "Official Result",
     "proofForfeitBadge": "Forfeit",
     "proofTimeoutBadge": "Disconnected",
@@ -2525,9 +2705,9 @@ const messages = {
     "roundTieShort": "Tie",
     "autoPickTag": "Timeout auto-pick",
     "verifiedAllCount": "{n}/{n} rounds SHA-256 verified",
-    "downloadProofBtn": "Save proof image (PNG)",
-    "copyProofBtn": "Copy result text",
-    "rematchBtn": "Rematch",
+    "downloadProofBtn": "Salva prova (PNG)",
+    "copyProofBtn": "Copia risultato",
+    "rematchBtn": "Rivincita",
     "downloadedProof": "Proof image saved.",
     "copiedProof": "Result text copied.",
     "copiedInvite": "Room {code} invite link copied.",
@@ -2557,7 +2737,21 @@ const messages = {
     "proofMutualForfeitTitle": "Both Players Forfeited",
     "waitingOppRematch": "Rematch requested — waiting for opponent…",
     "oppWantsRematch": "Opponent wants a rematch! Tap Rematch to start.",
-    "spectatorDisconnectedNotice": "Spectator connection lost. Reconnecting…"
+    "spectatorDisconnectedNotice": "Spectator connection lost. Reconnecting…",
+    "tagline": "Niente mosse in ritardo né ripensamenti. Solo gioco leale.",
+    "presetQuick": "⚡ Sfida rapida",
+    "presetFormal": "⚖️ Accordo formale",
+    "trustToggle": "🔒 How does anti-cheat work?",
+    "trustStep1": "Each player seals their move inside a cryptographic envelope (SHA-256 hash) before sending.",
+    "trustStep2": "Neither side reveals until both sealed envelopes arrive — late throws are impossible.",
+    "trustStep3": "Both browsers verify the fingerprint automatically; any tampering voids the round immediately.",
+    "tapAgainLock": "Tap again to lock",
+    "inviteShareLine": "{host} invited you to Anti-Cheat RPS ({fmt})",
+    "joinPreviewHost": "{host} invited you to duel",
+    "sealMainText": "FAIR PLAY",
+    "flavorCleanSweep": "Clean sweep ({w}:0) — total domination!",
+    "flavorManyTies": "Telepathic! {n} ties before deciding the winner.",
+    "flavorHandicapWin": "Beat the handicap odds — epic comeback!"
   },
   "ru": {
     "name": "Русский",
@@ -2590,15 +2784,15 @@ const messages = {
     "updateFailed": "Не удалось обновить. Проверьте подключение и повторите попытку.",
     "appTitle": "Честные камень-ножницы-бумага",
     "helpIntro": "Fair online Rock Paper Scissors using SHA-256 Commit-Reveal: both sides hash & lock their move before revealing, preventing late throws or tampering. Includes QR rooms, match agreements, handicap rules, local 2P, and offline AI practice.",
-    "tabCreate": "Host Online",
-    "tabJoin": "Join Room",
-    "tabLocal": "Local 2P",
-    "tabSolo": "Practice AI",
-    "nicknameLabel": "Nickname (optional)",
+    "tabCreate": "Создать",
+    "tabJoin": "Войти",
+    "tabLocal": "2 игрока",
+    "tabSolo": "С ИИ",
+    "nicknameLabel": "Имя (необязательно)",
     "nicknamePlaceholder": "Host / Challenger",
     "player2NameLabel": "Player 2 (optional)",
-    "roomCodeLabel": "Room code",
-    "joinRoomBtn": "Join room",
+    "roomCodeLabel": "Код комнаты",
+    "joinRoomBtn": "Войти в комнату",
     "formatLabel": "Match format",
     "fmtCasual": "Single round (free play)",
     "fmtCasualShort": "Free play",
@@ -2627,22 +2821,22 @@ const messages = {
     "drawHostWins": "Tie counts as Host win",
     "drawGuestWins": "Tie counts as Challenger win",
     "drawWinnerRule": "Tie counts as {name} win",
-    "createRoomBtn": "Create room & QR code",
+    "createRoomBtn": "Создать комнату и QR",
     "qrScanHint": "Scan with a phone camera to join directly.",
-    "copyInviteBtn": "Copy invite link",
-    "cancelRoomBtn": "Cancel",
+    "copyInviteBtn": "Копировать ссылку",
+    "cancelRoomBtn": "Отмена",
     "localIntro": "Take turns picking privately on the same device with a hand-off shield.",
-    "startLocalBtn": "Start local 2P match",
+    "startLocalBtn": "Начать игру вдвоём",
     "soloIntro": "Try the commit-reveal lock flow, handicaps, and proof card against a fair random AI — works completely offline.",
-    "startSoloBtn": "Start practice match",
+    "startSoloBtn": "Тренировка с ИИ",
     "trustSummary": "Commit-Reveal SHA-256: moves are hashed & locked before either side reveals, preventing late throws or tampering.",
-    "agreeTitle": "Match Agreement",
+    "agreeTitle": "Условия матча",
     "agreeGuestSub": "Review the locked rules below before starting.",
     "agreeHostSub": "Waiting for your opponent to accept the agreement…",
     "waitingGuestAgree": "Waiting for challenger to agree…",
     "contractHashLabel": "Agreement ID",
-    "agreeAcceptBtn": "Agree & Start",
-    "agreeDeclineBtn": "Leave",
+    "agreeAcceptBtn": "Согласиться и начать",
+    "agreeDeclineBtn": "Выйти",
     "oppDeclinedAgree": "Opponent declined the agreement.",
     "playersLabel": "Players",
     "firstToN": "First to {n} wins",
@@ -2658,10 +2852,10 @@ const messages = {
     "waitMoreBtn": "Keep waiting",
     "endTimeoutBtn": "End & save current score",
     "roundLabel": "Round {n}",
-    "moveScissors": "Scissors",
-    "moveRock": "Rock",
-    "movePaper": "Paper",
-    "lockMoveBtn": "🔒 Lock in move",
+    "moveScissors": "Ножницы",
+    "moveRock": "Камень",
+    "movePaper": "Бумага",
+    "lockMoveBtn": "🔒 Зафиксировать ход",
     "statusChooseMove": "Choose your move",
     "statusPickedNotLocked": "Selected — tap Lock",
     "statusLocked": "Locked",
@@ -2669,22 +2863,22 @@ const messages = {
     "statusThinking": "Choosing…",
     "statusWaitingTurn": "Waiting turn…",
     "waitingOppLock": "Waiting for opponent to lock…",
-    "tieReplayBanner": "Tie! Go again",
+    "tieReplayBanner": "Ничья! Ещё раз",
     "tieHandicapWin": "Tie → {name} wins (handicap)",
     "roundWinnerBanner": "{name} wins!",
-    "youWinRound": "You win this round!",
-    "youLoseRound": "Opponent wins this round",
+    "youWinRound": "Победа!",
+    "youLoseRound": "Поражение",
     "verifiedFair": "Verified fair (SHA-256)",
     "tamperDetected": "Move tampering detected! Round voided.",
     "localPassPrompt": "Pass the device to {name}",
     "localPassReadyBtn": "I’m ready",
     "casualNextPrompt": "Want to play another round?",
-    "nextRoundBtn": "Play another round",
+    "nextRoundBtn": "Ещё раунд",
     "waitingOppNext": "Waiting for opponent to accept…",
     "oppReadyNext": "Opponent wants another round!",
-    "backLobbyBtn": "Back to lobby",
-    "forfeitBtn": "Forfeit",
-    "leaveRoomBtn": "Leave",
+    "backLobbyBtn": "В меню",
+    "forfeitBtn": "Сдаться",
+    "leaveRoomBtn": "Выйти",
     "proofOfficialBadge": "Official Result",
     "proofForfeitBadge": "Forfeit",
     "proofTimeoutBadge": "Disconnected",
@@ -2697,9 +2891,9 @@ const messages = {
     "roundTieShort": "Tie",
     "autoPickTag": "Timeout auto-pick",
     "verifiedAllCount": "{n}/{n} rounds SHA-256 verified",
-    "downloadProofBtn": "Save proof image (PNG)",
-    "copyProofBtn": "Copy result text",
-    "rematchBtn": "Rematch",
+    "downloadProofBtn": "Сохранить итог (PNG)",
+    "copyProofBtn": "Копировать итог",
+    "rematchBtn": "Реванш",
     "downloadedProof": "Proof image saved.",
     "copiedProof": "Result text copied.",
     "copiedInvite": "Room {code} invite link copied.",
@@ -2729,7 +2923,21 @@ const messages = {
     "proofMutualForfeitTitle": "Both Players Forfeited",
     "waitingOppRematch": "Rematch requested — waiting for opponent…",
     "oppWantsRematch": "Opponent wants a rematch! Tap Rematch to start.",
-    "spectatorDisconnectedNotice": "Spectator connection lost. Reconnecting…"
+    "spectatorDisconnectedNotice": "Spectator connection lost. Reconnecting…",
+    "tagline": "Без опозданий и подмены хода. Только честная игра.",
+    "presetQuick": "⚡ Быстрая игра",
+    "presetFormal": "⚖️ Официальный спор",
+    "trustToggle": "🔒 How does anti-cheat work?",
+    "trustStep1": "Each player seals their move inside a cryptographic envelope (SHA-256 hash) before sending.",
+    "trustStep2": "Neither side reveals until both sealed envelopes arrive — late throws are impossible.",
+    "trustStep3": "Both browsers verify the fingerprint automatically; any tampering voids the round immediately.",
+    "tapAgainLock": "Tap again to lock",
+    "inviteShareLine": "{host} invited you to Anti-Cheat RPS ({fmt})",
+    "joinPreviewHost": "{host} invited you to duel",
+    "sealMainText": "FAIR PLAY",
+    "flavorCleanSweep": "Clean sweep ({w}:0) — total domination!",
+    "flavorManyTies": "Telepathic! {n} ties before deciding the winner.",
+    "flavorHandicapWin": "Beat the handicap odds — epic comeback!"
   },
   "tr": {
     "name": "Türkçe",
@@ -2762,15 +2970,15 @@ const messages = {
     "updateFailed": "Güncelleme başarısız. Bağlantıyı kontrol edip tekrar deneyin.",
     "appTitle": "Hilesiz Taş Kağıt Makas",
     "helpIntro": "Fair online Rock Paper Scissors using SHA-256 Commit-Reveal: both sides hash & lock their move before revealing, preventing late throws or tampering. Includes QR rooms, match agreements, handicap rules, local 2P, and offline AI practice.",
-    "tabCreate": "Host Online",
-    "tabJoin": "Join Room",
-    "tabLocal": "Local 2P",
-    "tabSolo": "Practice AI",
-    "nicknameLabel": "Nickname (optional)",
+    "tabCreate": "Oda Kur",
+    "tabJoin": "Katıl",
+    "tabLocal": "Yerel 2K",
+    "tabSolo": "YZ Pratik",
+    "nicknameLabel": "Takma ad (isteğe bağlı)",
     "nicknamePlaceholder": "Host / Challenger",
     "player2NameLabel": "Player 2 (optional)",
-    "roomCodeLabel": "Room code",
-    "joinRoomBtn": "Join room",
+    "roomCodeLabel": "Oda kodu",
+    "joinRoomBtn": "Odaya katıl",
     "formatLabel": "Match format",
     "fmtCasual": "Single round (free play)",
     "fmtCasualShort": "Free play",
@@ -2799,22 +3007,22 @@ const messages = {
     "drawHostWins": "Tie counts as Host win",
     "drawGuestWins": "Tie counts as Challenger win",
     "drawWinnerRule": "Tie counts as {name} win",
-    "createRoomBtn": "Create room & QR code",
+    "createRoomBtn": "Oda ve QR oluştur",
     "qrScanHint": "Scan with a phone camera to join directly.",
-    "copyInviteBtn": "Copy invite link",
-    "cancelRoomBtn": "Cancel",
+    "copyInviteBtn": "Bağlantıyı kopyala",
+    "cancelRoomBtn": "İptal",
     "localIntro": "Take turns picking privately on the same device with a hand-off shield.",
-    "startLocalBtn": "Start local 2P match",
+    "startLocalBtn": "Yerel 2K başlat",
     "soloIntro": "Try the commit-reveal lock flow, handicaps, and proof card against a fair random AI — works completely offline.",
-    "startSoloBtn": "Start practice match",
+    "startSoloBtn": "YZ ile pratik yap",
     "trustSummary": "Commit-Reveal SHA-256: moves are hashed & locked before either side reveals, preventing late throws or tampering.",
-    "agreeTitle": "Match Agreement",
+    "agreeTitle": "Maç Anlaşması",
     "agreeGuestSub": "Review the locked rules below before starting.",
     "agreeHostSub": "Waiting for your opponent to accept the agreement…",
     "waitingGuestAgree": "Waiting for challenger to agree…",
     "contractHashLabel": "Agreement ID",
-    "agreeAcceptBtn": "Agree & Start",
-    "agreeDeclineBtn": "Leave",
+    "agreeAcceptBtn": "Kabul et ve başla",
+    "agreeDeclineBtn": "Ayrıl",
     "oppDeclinedAgree": "Opponent declined the agreement.",
     "playersLabel": "Players",
     "firstToN": "First to {n} wins",
@@ -2830,10 +3038,10 @@ const messages = {
     "waitMoreBtn": "Keep waiting",
     "endTimeoutBtn": "End & save current score",
     "roundLabel": "Round {n}",
-    "moveScissors": "Scissors",
-    "moveRock": "Rock",
-    "movePaper": "Paper",
-    "lockMoveBtn": "🔒 Lock in move",
+    "moveScissors": "Makas",
+    "moveRock": "Taş",
+    "movePaper": "Kağıt",
+    "lockMoveBtn": "🔒 Hamleyi kilitle",
     "statusChooseMove": "Choose your move",
     "statusPickedNotLocked": "Selected — tap Lock",
     "statusLocked": "Locked",
@@ -2841,22 +3049,22 @@ const messages = {
     "statusThinking": "Choosing…",
     "statusWaitingTurn": "Waiting turn…",
     "waitingOppLock": "Waiting for opponent to lock…",
-    "tieReplayBanner": "Tie! Go again",
+    "tieReplayBanner": "Berabere! Tekrar",
     "tieHandicapWin": "Tie → {name} wins (handicap)",
     "roundWinnerBanner": "{name} wins!",
-    "youWinRound": "You win this round!",
-    "youLoseRound": "Opponent wins this round",
+    "youWinRound": "Kazandın!",
+    "youLoseRound": "Kaybettin",
     "verifiedFair": "Verified fair (SHA-256)",
     "tamperDetected": "Move tampering detected! Round voided.",
     "localPassPrompt": "Pass the device to {name}",
     "localPassReadyBtn": "I’m ready",
     "casualNextPrompt": "Want to play another round?",
-    "nextRoundBtn": "Play another round",
+    "nextRoundBtn": "Bir tur daha",
     "waitingOppNext": "Waiting for opponent to accept…",
     "oppReadyNext": "Opponent wants another round!",
-    "backLobbyBtn": "Back to lobby",
-    "forfeitBtn": "Forfeit",
-    "leaveRoomBtn": "Leave",
+    "backLobbyBtn": "Lobiye dön",
+    "forfeitBtn": "Pes et",
+    "leaveRoomBtn": "Ayrıl",
     "proofOfficialBadge": "Official Result",
     "proofForfeitBadge": "Forfeit",
     "proofTimeoutBadge": "Disconnected",
@@ -2869,9 +3077,9 @@ const messages = {
     "roundTieShort": "Tie",
     "autoPickTag": "Timeout auto-pick",
     "verifiedAllCount": "{n}/{n} rounds SHA-256 verified",
-    "downloadProofBtn": "Save proof image (PNG)",
-    "copyProofBtn": "Copy result text",
-    "rematchBtn": "Rematch",
+    "downloadProofBtn": "Kanıt görselini kaydet (PNG)",
+    "copyProofBtn": "Sonucu kopyala",
+    "rematchBtn": "Rövanş",
     "downloadedProof": "Proof image saved.",
     "copiedProof": "Result text copied.",
     "copiedInvite": "Room {code} invite link copied.",
@@ -2901,7 +3109,21 @@ const messages = {
     "proofMutualForfeitTitle": "Both Players Forfeited",
     "waitingOppRematch": "Rematch requested — waiting for opponent…",
     "oppWantsRematch": "Opponent wants a rematch! Tap Rematch to start.",
-    "spectatorDisconnectedNotice": "Spectator connection lost. Reconnecting…"
+    "spectatorDisconnectedNotice": "Spectator connection lost. Reconnecting…",
+    "tagline": "Geç hamle yok, değiştirme yok. Sadece adil oyun.",
+    "presetQuick": "⚡ Hızlı Oyun",
+    "presetFormal": "⚖️ Resmi Anlaşma",
+    "trustToggle": "🔒 How does anti-cheat work?",
+    "trustStep1": "Each player seals their move inside a cryptographic envelope (SHA-256 hash) before sending.",
+    "trustStep2": "Neither side reveals until both sealed envelopes arrive — late throws are impossible.",
+    "trustStep3": "Both browsers verify the fingerprint automatically; any tampering voids the round immediately.",
+    "tapAgainLock": "Tap again to lock",
+    "inviteShareLine": "{host} invited you to Anti-Cheat RPS ({fmt})",
+    "joinPreviewHost": "{host} invited you to duel",
+    "sealMainText": "FAIR PLAY",
+    "flavorCleanSweep": "Clean sweep ({w}:0) — total domination!",
+    "flavorManyTies": "Telepathic! {n} ties before deciding the winner.",
+    "flavorHandicapWin": "Beat the handicap odds — epic comeback!"
   },
   "ar": {
     "name": "العربية",
@@ -2934,15 +3156,15 @@ const messages = {
     "updateFailed": "تعذّر التحديث. تحقّق من الاتصال وحاول مجددًا.",
     "appTitle": "حجر ورقة مقص بلا غش",
     "helpIntro": "Fair online Rock Paper Scissors using SHA-256 Commit-Reveal: both sides hash & lock their move before revealing, preventing late throws or tampering. Includes QR rooms, match agreements, handicap rules, local 2P, and offline AI practice.",
-    "tabCreate": "Host Online",
-    "tabJoin": "Join Room",
-    "tabLocal": "Local 2P",
-    "tabSolo": "Practice AI",
-    "nicknameLabel": "Nickname (optional)",
+    "tabCreate": "إنشاء غرفة",
+    "tabJoin": "انضمام",
+    "tabLocal": "لاعبان محلياً",
+    "tabSolo": "تدريب ذكي",
+    "nicknameLabel": "الاسم (اختياري)",
     "nicknamePlaceholder": "Host / Challenger",
     "player2NameLabel": "Player 2 (optional)",
-    "roomCodeLabel": "Room code",
-    "joinRoomBtn": "Join room",
+    "roomCodeLabel": "رمز الغرفة",
+    "joinRoomBtn": "انضمام للغرفة",
     "formatLabel": "Match format",
     "fmtCasual": "Single round (free play)",
     "fmtCasualShort": "Free play",
@@ -2971,22 +3193,22 @@ const messages = {
     "drawHostWins": "Tie counts as Host win",
     "drawGuestWins": "Tie counts as Challenger win",
     "drawWinnerRule": "Tie counts as {name} win",
-    "createRoomBtn": "Create room & QR code",
+    "createRoomBtn": "إنشاء غرفة ورمز QR",
     "qrScanHint": "Scan with a phone camera to join directly.",
-    "copyInviteBtn": "Copy invite link",
-    "cancelRoomBtn": "Cancel",
+    "copyInviteBtn": "نسخ رابط الدعوة",
+    "cancelRoomBtn": "إلغاء",
     "localIntro": "Take turns picking privately on the same device with a hand-off shield.",
-    "startLocalBtn": "Start local 2P match",
+    "startLocalBtn": "بدء اللعب المحلي",
     "soloIntro": "Try the commit-reveal lock flow, handicaps, and proof card against a fair random AI — works completely offline.",
-    "startSoloBtn": "Start practice match",
+    "startSoloBtn": "بدء التدريب",
     "trustSummary": "Commit-Reveal SHA-256: moves are hashed & locked before either side reveals, preventing late throws or tampering.",
-    "agreeTitle": "Match Agreement",
+    "agreeTitle": "اتفاق المباراة",
     "agreeGuestSub": "Review the locked rules below before starting.",
     "agreeHostSub": "Waiting for your opponent to accept the agreement…",
     "waitingGuestAgree": "Waiting for challenger to agree…",
     "contractHashLabel": "Agreement ID",
-    "agreeAcceptBtn": "Agree & Start",
-    "agreeDeclineBtn": "Leave",
+    "agreeAcceptBtn": "موافقة وبدء",
+    "agreeDeclineBtn": "مغادرة",
     "oppDeclinedAgree": "Opponent declined the agreement.",
     "playersLabel": "Players",
     "firstToN": "First to {n} wins",
@@ -3002,10 +3224,10 @@ const messages = {
     "waitMoreBtn": "Keep waiting",
     "endTimeoutBtn": "End & save current score",
     "roundLabel": "Round {n}",
-    "moveScissors": "Scissors",
-    "moveRock": "Rock",
-    "movePaper": "Paper",
-    "lockMoveBtn": "🔒 Lock in move",
+    "moveScissors": "مقص",
+    "moveRock": "حجر",
+    "movePaper": "ورقة",
+    "lockMoveBtn": "🔒 تثبيت الحركة",
     "statusChooseMove": "Choose your move",
     "statusPickedNotLocked": "Selected — tap Lock",
     "statusLocked": "Locked",
@@ -3013,22 +3235,22 @@ const messages = {
     "statusThinking": "Choosing…",
     "statusWaitingTurn": "Waiting turn…",
     "waitingOppLock": "Waiting for opponent to lock…",
-    "tieReplayBanner": "Tie! Go again",
+    "tieReplayBanner": "تعادل! مرة أخرى",
     "tieHandicapWin": "Tie → {name} wins (handicap)",
     "roundWinnerBanner": "{name} wins!",
-    "youWinRound": "You win this round!",
-    "youLoseRound": "Opponent wins this round",
+    "youWinRound": "فزت!",
+    "youLoseRound": "خسرت هذه الجولة",
     "verifiedFair": "Verified fair (SHA-256)",
     "tamperDetected": "Move tampering detected! Round voided.",
     "localPassPrompt": "Pass the device to {name}",
     "localPassReadyBtn": "I’m ready",
     "casualNextPrompt": "Want to play another round?",
-    "nextRoundBtn": "Play another round",
+    "nextRoundBtn": "جولة أخرى",
     "waitingOppNext": "Waiting for opponent to accept…",
     "oppReadyNext": "Opponent wants another round!",
-    "backLobbyBtn": "Back to lobby",
-    "forfeitBtn": "Forfeit",
-    "leaveRoomBtn": "Leave",
+    "backLobbyBtn": "العودة",
+    "forfeitBtn": "انسحاب",
+    "leaveRoomBtn": "مغادرة",
     "proofOfficialBadge": "Official Result",
     "proofForfeitBadge": "Forfeit",
     "proofTimeoutBadge": "Disconnected",
@@ -3041,9 +3263,9 @@ const messages = {
     "roundTieShort": "Tie",
     "autoPickTag": "Timeout auto-pick",
     "verifiedAllCount": "{n}/{n} rounds SHA-256 verified",
-    "downloadProofBtn": "Save proof image (PNG)",
-    "copyProofBtn": "Copy result text",
-    "rematchBtn": "Rematch",
+    "downloadProofBtn": "حفظ بطاقة النتيجة (PNG)",
+    "copyProofBtn": "نسخ النتيجة",
+    "rematchBtn": "مباراة جديدة",
     "downloadedProof": "Proof image saved.",
     "copiedProof": "Result text copied.",
     "copiedInvite": "Room {code} invite link copied.",
@@ -3073,7 +3295,21 @@ const messages = {
     "proofMutualForfeitTitle": "Both Players Forfeited",
     "waitingOppRematch": "Rematch requested — waiting for opponent…",
     "oppWantsRematch": "Opponent wants a rematch! Tap Rematch to start.",
-    "spectatorDisconnectedNotice": "Spectator connection lost. Reconnecting…"
+    "spectatorDisconnectedNotice": "Spectator connection lost. Reconnecting…",
+    "tagline": "لا تأخير ولا تغيير للحركة. لعب عادل تماماً.",
+    "presetQuick": "⚡ جولة سريعة",
+    "presetFormal": "⚖️ اتفاق رسمي",
+    "trustToggle": "🔒 How does anti-cheat work?",
+    "trustStep1": "Each player seals their move inside a cryptographic envelope (SHA-256 hash) before sending.",
+    "trustStep2": "Neither side reveals until both sealed envelopes arrive — late throws are impossible.",
+    "trustStep3": "Both browsers verify the fingerprint automatically; any tampering voids the round immediately.",
+    "tapAgainLock": "Tap again to lock",
+    "inviteShareLine": "{host} invited you to Anti-Cheat RPS ({fmt})",
+    "joinPreviewHost": "{host} invited you to duel",
+    "sealMainText": "FAIR PLAY",
+    "flavorCleanSweep": "Clean sweep ({w}:0) — total domination!",
+    "flavorManyTies": "Telepathic! {n} ties before deciding the winner.",
+    "flavorHandicapWin": "Beat the handicap odds — epic comeback!"
   },
   "hi": {
     "name": "हिन्दी",
@@ -3106,15 +3342,15 @@ const messages = {
     "updateFailed": "अपडेट नहीं हुआ। कनेक्शन जाँचकर फिर प्रयास करें।",
     "appTitle": "निष्पक्ष पत्थर कागज कैंची",
     "helpIntro": "Fair online Rock Paper Scissors using SHA-256 Commit-Reveal: both sides hash & lock their move before revealing, preventing late throws or tampering. Includes QR rooms, match agreements, handicap rules, local 2P, and offline AI practice.",
-    "tabCreate": "Host Online",
-    "tabJoin": "Join Room",
-    "tabLocal": "Local 2P",
-    "tabSolo": "Practice AI",
-    "nicknameLabel": "Nickname (optional)",
+    "tabCreate": "रूम बनाएं",
+    "tabJoin": "शामिल हों",
+    "tabLocal": "लोकल 2P",
+    "tabSolo": "AI अभ्यास",
+    "nicknameLabel": "नाम (वैकल्पिक)",
     "nicknamePlaceholder": "Host / Challenger",
     "player2NameLabel": "Player 2 (optional)",
-    "roomCodeLabel": "Room code",
-    "joinRoomBtn": "Join room",
+    "roomCodeLabel": "रूम कोड",
+    "joinRoomBtn": "रूम में जुड़ें",
     "formatLabel": "Match format",
     "fmtCasual": "Single round (free play)",
     "fmtCasualShort": "Free play",
@@ -3143,22 +3379,22 @@ const messages = {
     "drawHostWins": "Tie counts as Host win",
     "drawGuestWins": "Tie counts as Challenger win",
     "drawWinnerRule": "Tie counts as {name} win",
-    "createRoomBtn": "Create room & QR code",
+    "createRoomBtn": "रूम और QR बनाएं",
     "qrScanHint": "Scan with a phone camera to join directly.",
-    "copyInviteBtn": "Copy invite link",
-    "cancelRoomBtn": "Cancel",
+    "copyInviteBtn": "लिंक कॉपी करें",
+    "cancelRoomBtn": "रद्द करें",
     "localIntro": "Take turns picking privately on the same device with a hand-off shield.",
-    "startLocalBtn": "Start local 2P match",
+    "startLocalBtn": "लोकल 2P शुरू करें",
     "soloIntro": "Try the commit-reveal lock flow, handicaps, and proof card against a fair random AI — works completely offline.",
-    "startSoloBtn": "Start practice match",
+    "startSoloBtn": "AI अभ्यास शुरू करें",
     "trustSummary": "Commit-Reveal SHA-256: moves are hashed & locked before either side reveals, preventing late throws or tampering.",
-    "agreeTitle": "Match Agreement",
+    "agreeTitle": "मैच समझौता",
     "agreeGuestSub": "Review the locked rules below before starting.",
     "agreeHostSub": "Waiting for your opponent to accept the agreement…",
     "waitingGuestAgree": "Waiting for challenger to agree…",
     "contractHashLabel": "Agreement ID",
-    "agreeAcceptBtn": "Agree & Start",
-    "agreeDeclineBtn": "Leave",
+    "agreeAcceptBtn": "सहमत और शुरू",
+    "agreeDeclineBtn": "छोड़ें",
     "oppDeclinedAgree": "Opponent declined the agreement.",
     "playersLabel": "Players",
     "firstToN": "First to {n} wins",
@@ -3174,10 +3410,10 @@ const messages = {
     "waitMoreBtn": "Keep waiting",
     "endTimeoutBtn": "End & save current score",
     "roundLabel": "Round {n}",
-    "moveScissors": "Scissors",
-    "moveRock": "Rock",
-    "movePaper": "Paper",
-    "lockMoveBtn": "🔒 Lock in move",
+    "moveScissors": "कैंची",
+    "moveRock": "पत्थर",
+    "movePaper": "कागज",
+    "lockMoveBtn": "🔒 चाल लॉक करें",
     "statusChooseMove": "Choose your move",
     "statusPickedNotLocked": "Selected — tap Lock",
     "statusLocked": "Locked",
@@ -3185,22 +3421,22 @@ const messages = {
     "statusThinking": "Choosing…",
     "statusWaitingTurn": "Waiting turn…",
     "waitingOppLock": "Waiting for opponent to lock…",
-    "tieReplayBanner": "Tie! Go again",
+    "tieReplayBanner": "बराबरी! फिर से",
     "tieHandicapWin": "Tie → {name} wins (handicap)",
     "roundWinnerBanner": "{name} wins!",
-    "youWinRound": "You win this round!",
-    "youLoseRound": "Opponent wins this round",
+    "youWinRound": "आप जीते!",
+    "youLoseRound": "आप हारे",
     "verifiedFair": "Verified fair (SHA-256)",
     "tamperDetected": "Move tampering detected! Round voided.",
     "localPassPrompt": "Pass the device to {name}",
     "localPassReadyBtn": "I’m ready",
     "casualNextPrompt": "Want to play another round?",
-    "nextRoundBtn": "Play another round",
+    "nextRoundBtn": "एक और राउंड",
     "waitingOppNext": "Waiting for opponent to accept…",
     "oppReadyNext": "Opponent wants another round!",
-    "backLobbyBtn": "Back to lobby",
-    "forfeitBtn": "Forfeit",
-    "leaveRoomBtn": "Leave",
+    "backLobbyBtn": "वापस जाएं",
+    "forfeitBtn": "हार मानें",
+    "leaveRoomBtn": "छोड़ें",
     "proofOfficialBadge": "Official Result",
     "proofForfeitBadge": "Forfeit",
     "proofTimeoutBadge": "Disconnected",
@@ -3213,9 +3449,9 @@ const messages = {
     "roundTieShort": "Tie",
     "autoPickTag": "Timeout auto-pick",
     "verifiedAllCount": "{n}/{n} rounds SHA-256 verified",
-    "downloadProofBtn": "Save proof image (PNG)",
-    "copyProofBtn": "Copy result text",
-    "rematchBtn": "Rematch",
+    "downloadProofBtn": "प्रमाण चित्र सहेजें (PNG)",
+    "copyProofBtn": "परिणाम कॉपी करें",
+    "rematchBtn": "फिर से खेलें",
     "downloadedProof": "Proof image saved.",
     "copiedProof": "Result text copied.",
     "copiedInvite": "Room {code} invite link copied.",
@@ -3245,7 +3481,21 @@ const messages = {
     "proofMutualForfeitTitle": "Both Players Forfeited",
     "waitingOppRematch": "Rematch requested — waiting for opponent…",
     "oppWantsRematch": "Opponent wants a rematch! Tap Rematch to start.",
-    "spectatorDisconnectedNotice": "Spectator connection lost. Reconnecting…"
+    "spectatorDisconnectedNotice": "Spectator connection lost. Reconnecting…",
+    "tagline": "न देर से चाल, न बदलना। बस निष्पक्ष खेल।",
+    "presetQuick": "⚡ त्वरित खेल",
+    "presetFormal": "⚖️ औपचारिक समझौता",
+    "trustToggle": "🔒 How does anti-cheat work?",
+    "trustStep1": "Each player seals their move inside a cryptographic envelope (SHA-256 hash) before sending.",
+    "trustStep2": "Neither side reveals until both sealed envelopes arrive — late throws are impossible.",
+    "trustStep3": "Both browsers verify the fingerprint automatically; any tampering voids the round immediately.",
+    "tapAgainLock": "Tap again to lock",
+    "inviteShareLine": "{host} invited you to Anti-Cheat RPS ({fmt})",
+    "joinPreviewHost": "{host} invited you to duel",
+    "sealMainText": "FAIR PLAY",
+    "flavorCleanSweep": "Clean sweep ({w}:0) — total domination!",
+    "flavorManyTies": "Telepathic! {n} ties before deciding the winner.",
+    "flavorHandicapWin": "Beat the handicap odds — epic comeback!"
   },
   "bn": {
     "name": "বাংলা",
@@ -3278,15 +3528,15 @@ const messages = {
     "updateFailed": "আপডেট হয়নি। সংযোগ দেখে আবার চেষ্টা করুন।",
     "appTitle": "প্রতারণামুক্ত পাথর কাগজ কাঁচি",
     "helpIntro": "Fair online Rock Paper Scissors using SHA-256 Commit-Reveal: both sides hash & lock their move before revealing, preventing late throws or tampering. Includes QR rooms, match agreements, handicap rules, local 2P, and offline AI practice.",
-    "tabCreate": "Host Online",
-    "tabJoin": "Join Room",
-    "tabLocal": "Local 2P",
-    "tabSolo": "Practice AI",
-    "nicknameLabel": "Nickname (optional)",
+    "tabCreate": "রুম তৈরি",
+    "tabJoin": "যোগ দিন",
+    "tabLocal": "লোকাল ২P",
+    "tabSolo": "AI অনুশীলন",
+    "nicknameLabel": "নাম (ঐচ্ছিক)",
     "nicknamePlaceholder": "Host / Challenger",
     "player2NameLabel": "Player 2 (optional)",
-    "roomCodeLabel": "Room code",
-    "joinRoomBtn": "Join room",
+    "roomCodeLabel": "রুম কোড",
+    "joinRoomBtn": "রুমে যোগ দিন",
     "formatLabel": "Match format",
     "fmtCasual": "Single round (free play)",
     "fmtCasualShort": "Free play",
@@ -3315,22 +3565,22 @@ const messages = {
     "drawHostWins": "Tie counts as Host win",
     "drawGuestWins": "Tie counts as Challenger win",
     "drawWinnerRule": "Tie counts as {name} win",
-    "createRoomBtn": "Create room & QR code",
+    "createRoomBtn": "রুম ও QR তৈরি করুন",
     "qrScanHint": "Scan with a phone camera to join directly.",
-    "copyInviteBtn": "Copy invite link",
-    "cancelRoomBtn": "Cancel",
+    "copyInviteBtn": "লিংক কপি করুন",
+    "cancelRoomBtn": "বাতিল",
     "localIntro": "Take turns picking privately on the same device with a hand-off shield.",
-    "startLocalBtn": "Start local 2P match",
+    "startLocalBtn": "লোকাল ২P শুরু করুন",
     "soloIntro": "Try the commit-reveal lock flow, handicaps, and proof card against a fair random AI — works completely offline.",
-    "startSoloBtn": "Start practice match",
+    "startSoloBtn": "AI অনুশীলন শুরু করুন",
     "trustSummary": "Commit-Reveal SHA-256: moves are hashed & locked before either side reveals, preventing late throws or tampering.",
-    "agreeTitle": "Match Agreement",
+    "agreeTitle": "ম্যাচ চুক্তি",
     "agreeGuestSub": "Review the locked rules below before starting.",
     "agreeHostSub": "Waiting for your opponent to accept the agreement…",
     "waitingGuestAgree": "Waiting for challenger to agree…",
     "contractHashLabel": "Agreement ID",
-    "agreeAcceptBtn": "Agree & Start",
-    "agreeDeclineBtn": "Leave",
+    "agreeAcceptBtn": "সম্মত ও শুরু",
+    "agreeDeclineBtn": "বের হন",
     "oppDeclinedAgree": "Opponent declined the agreement.",
     "playersLabel": "Players",
     "firstToN": "First to {n} wins",
@@ -3346,10 +3596,10 @@ const messages = {
     "waitMoreBtn": "Keep waiting",
     "endTimeoutBtn": "End & save current score",
     "roundLabel": "Round {n}",
-    "moveScissors": "Scissors",
-    "moveRock": "Rock",
-    "movePaper": "Paper",
-    "lockMoveBtn": "🔒 Lock in move",
+    "moveScissors": "কাঁচি",
+    "moveRock": "পাথর",
+    "movePaper": "কাগজ",
+    "lockMoveBtn": "🔒 চাল লক করুন",
     "statusChooseMove": "Choose your move",
     "statusPickedNotLocked": "Selected — tap Lock",
     "statusLocked": "Locked",
@@ -3357,22 +3607,22 @@ const messages = {
     "statusThinking": "Choosing…",
     "statusWaitingTurn": "Waiting turn…",
     "waitingOppLock": "Waiting for opponent to lock…",
-    "tieReplayBanner": "Tie! Go again",
+    "tieReplayBanner": "ড্র! আবার খেলুন",
     "tieHandicapWin": "Tie → {name} wins (handicap)",
     "roundWinnerBanner": "{name} wins!",
-    "youWinRound": "You win this round!",
-    "youLoseRound": "Opponent wins this round",
+    "youWinRound": "আপনি জিতেছেন!",
+    "youLoseRound": "আপনি হেরেছেন",
     "verifiedFair": "Verified fair (SHA-256)",
     "tamperDetected": "Move tampering detected! Round voided.",
     "localPassPrompt": "Pass the device to {name}",
     "localPassReadyBtn": "I’m ready",
     "casualNextPrompt": "Want to play another round?",
-    "nextRoundBtn": "Play another round",
+    "nextRoundBtn": "আরেক রাউন্ড",
     "waitingOppNext": "Waiting for opponent to accept…",
     "oppReadyNext": "Opponent wants another round!",
-    "backLobbyBtn": "Back to lobby",
-    "forfeitBtn": "Forfeit",
-    "leaveRoomBtn": "Leave",
+    "backLobbyBtn": "ফিরে যান",
+    "forfeitBtn": "হার মানুন",
+    "leaveRoomBtn": "বের হন",
     "proofOfficialBadge": "Official Result",
     "proofForfeitBadge": "Forfeit",
     "proofTimeoutBadge": "Disconnected",
@@ -3385,9 +3635,9 @@ const messages = {
     "roundTieShort": "Tie",
     "autoPickTag": "Timeout auto-pick",
     "verifiedAllCount": "{n}/{n} rounds SHA-256 verified",
-    "downloadProofBtn": "Save proof image (PNG)",
-    "copyProofBtn": "Copy result text",
-    "rematchBtn": "Rematch",
+    "downloadProofBtn": "প্রমাণ ছবি সেভ (PNG)",
+    "copyProofBtn": "ফলাফল কপি করুন",
+    "rematchBtn": "আবার খেলুন",
     "downloadedProof": "Proof image saved.",
     "copiedProof": "Result text copied.",
     "copiedInvite": "Room {code} invite link copied.",
@@ -3417,7 +3667,21 @@ const messages = {
     "proofMutualForfeitTitle": "Both Players Forfeited",
     "waitingOppRematch": "Rematch requested — waiting for opponent…",
     "oppWantsRematch": "Opponent wants a rematch! Tap Rematch to start.",
-    "spectatorDisconnectedNotice": "Spectator connection lost. Reconnecting…"
+    "spectatorDisconnectedNotice": "Spectator connection lost. Reconnecting…",
+    "tagline": "দেরি করে চাল নয়, বদল নয়। শুধুই ন্যায্য খেলা।",
+    "presetQuick": "⚡ দ্রুত খেলা",
+    "presetFormal": "⚖️ আনুষ্ঠানিক চুক্তি",
+    "trustToggle": "🔒 How does anti-cheat work?",
+    "trustStep1": "Each player seals their move inside a cryptographic envelope (SHA-256 hash) before sending.",
+    "trustStep2": "Neither side reveals until both sealed envelopes arrive — late throws are impossible.",
+    "trustStep3": "Both browsers verify the fingerprint automatically; any tampering voids the round immediately.",
+    "tapAgainLock": "Tap again to lock",
+    "inviteShareLine": "{host} invited you to Anti-Cheat RPS ({fmt})",
+    "joinPreviewHost": "{host} invited you to duel",
+    "sealMainText": "FAIR PLAY",
+    "flavorCleanSweep": "Clean sweep ({w}:0) — total domination!",
+    "flavorManyTies": "Telepathic! {n} ties before deciding the winner.",
+    "flavorHandicapWin": "Beat the handicap odds — epic comeback!"
   },
   "id": {
     "name": "Bahasa Indonesia",
@@ -3450,15 +3714,15 @@ const messages = {
     "updateFailed": "Pembaruan gagal. Periksa koneksi dan coba lagi.",
     "appTitle": "Suit Anti-Curang",
     "helpIntro": "Fair online Rock Paper Scissors using SHA-256 Commit-Reveal: both sides hash & lock their move before revealing, preventing late throws or tampering. Includes QR rooms, match agreements, handicap rules, local 2P, and offline AI practice.",
-    "tabCreate": "Host Online",
-    "tabJoin": "Join Room",
-    "tabLocal": "Local 2P",
-    "tabSolo": "Practice AI",
-    "nicknameLabel": "Nickname (optional)",
+    "tabCreate": "Buat Ruang",
+    "tabJoin": "Gabung",
+    "tabLocal": "Lokal 2P",
+    "tabSolo": "Latihan AI",
+    "nicknameLabel": "Nama (opsional)",
     "nicknamePlaceholder": "Host / Challenger",
     "player2NameLabel": "Player 2 (optional)",
-    "roomCodeLabel": "Room code",
-    "joinRoomBtn": "Join room",
+    "roomCodeLabel": "Kode ruang",
+    "joinRoomBtn": "Gabung ruang",
     "formatLabel": "Match format",
     "fmtCasual": "Single round (free play)",
     "fmtCasualShort": "Free play",
@@ -3487,22 +3751,22 @@ const messages = {
     "drawHostWins": "Tie counts as Host win",
     "drawGuestWins": "Tie counts as Challenger win",
     "drawWinnerRule": "Tie counts as {name} win",
-    "createRoomBtn": "Create room & QR code",
+    "createRoomBtn": "Buat ruang & QR",
     "qrScanHint": "Scan with a phone camera to join directly.",
-    "copyInviteBtn": "Copy invite link",
-    "cancelRoomBtn": "Cancel",
+    "copyInviteBtn": "Salin tautan",
+    "cancelRoomBtn": "Batal",
     "localIntro": "Take turns picking privately on the same device with a hand-off shield.",
-    "startLocalBtn": "Start local 2P match",
+    "startLocalBtn": "Mulai 2P lokal",
     "soloIntro": "Try the commit-reveal lock flow, handicaps, and proof card against a fair random AI — works completely offline.",
-    "startSoloBtn": "Start practice match",
+    "startSoloBtn": "Mulai latihan AI",
     "trustSummary": "Commit-Reveal SHA-256: moves are hashed & locked before either side reveals, preventing late throws or tampering.",
-    "agreeTitle": "Match Agreement",
+    "agreeTitle": "Perjanjian Pertandingan",
     "agreeGuestSub": "Review the locked rules below before starting.",
     "agreeHostSub": "Waiting for your opponent to accept the agreement…",
     "waitingGuestAgree": "Waiting for challenger to agree…",
     "contractHashLabel": "Agreement ID",
-    "agreeAcceptBtn": "Agree & Start",
-    "agreeDeclineBtn": "Leave",
+    "agreeAcceptBtn": "Setuju & Mulai",
+    "agreeDeclineBtn": "Keluar",
     "oppDeclinedAgree": "Opponent declined the agreement.",
     "playersLabel": "Players",
     "firstToN": "First to {n} wins",
@@ -3518,10 +3782,10 @@ const messages = {
     "waitMoreBtn": "Keep waiting",
     "endTimeoutBtn": "End & save current score",
     "roundLabel": "Round {n}",
-    "moveScissors": "Scissors",
-    "moveRock": "Rock",
-    "movePaper": "Paper",
-    "lockMoveBtn": "🔒 Lock in move",
+    "moveScissors": "Gunting",
+    "moveRock": "Batu",
+    "movePaper": "Kertas",
+    "lockMoveBtn": "🔒 Kunci pilihan",
     "statusChooseMove": "Choose your move",
     "statusPickedNotLocked": "Selected — tap Lock",
     "statusLocked": "Locked",
@@ -3529,22 +3793,22 @@ const messages = {
     "statusThinking": "Choosing…",
     "statusWaitingTurn": "Waiting turn…",
     "waitingOppLock": "Waiting for opponent to lock…",
-    "tieReplayBanner": "Tie! Go again",
+    "tieReplayBanner": "Seri! Ulangi",
     "tieHandicapWin": "Tie → {name} wins (handicap)",
     "roundWinnerBanner": "{name} wins!",
-    "youWinRound": "You win this round!",
-    "youLoseRound": "Opponent wins this round",
+    "youWinRound": "Kamu menang!",
+    "youLoseRound": "Kamu kalah",
     "verifiedFair": "Verified fair (SHA-256)",
     "tamperDetected": "Move tampering detected! Round voided.",
     "localPassPrompt": "Pass the device to {name}",
     "localPassReadyBtn": "I’m ready",
     "casualNextPrompt": "Want to play another round?",
-    "nextRoundBtn": "Play another round",
+    "nextRoundBtn": "Ronde lagi",
     "waitingOppNext": "Waiting for opponent to accept…",
     "oppReadyNext": "Opponent wants another round!",
-    "backLobbyBtn": "Back to lobby",
-    "forfeitBtn": "Forfeit",
-    "leaveRoomBtn": "Leave",
+    "backLobbyBtn": "Kembali",
+    "forfeitBtn": "Menyerah",
+    "leaveRoomBtn": "Keluar",
     "proofOfficialBadge": "Official Result",
     "proofForfeitBadge": "Forfeit",
     "proofTimeoutBadge": "Disconnected",
@@ -3557,9 +3821,9 @@ const messages = {
     "roundTieShort": "Tie",
     "autoPickTag": "Timeout auto-pick",
     "verifiedAllCount": "{n}/{n} rounds SHA-256 verified",
-    "downloadProofBtn": "Save proof image (PNG)",
-    "copyProofBtn": "Copy result text",
-    "rematchBtn": "Rematch",
+    "downloadProofBtn": "Simpan bukti (PNG)",
+    "copyProofBtn": "Salin hasil",
+    "rematchBtn": "Main lagi",
     "downloadedProof": "Proof image saved.",
     "copiedProof": "Result text copied.",
     "copiedInvite": "Room {code} invite link copied.",
@@ -3589,7 +3853,21 @@ const messages = {
     "proofMutualForfeitTitle": "Both Players Forfeited",
     "waitingOppRematch": "Rematch requested — waiting for opponent…",
     "oppWantsRematch": "Opponent wants a rematch! Tap Rematch to start.",
-    "spectatorDisconnectedNotice": "Spectator connection lost. Reconnecting…"
+    "spectatorDisconnectedNotice": "Spectator connection lost. Reconnecting…",
+    "tagline": "Tanpa telat keluar, tanpa curang. Murni adil.",
+    "presetQuick": "⚡ Cepat",
+    "presetFormal": "⚖️ Perjanjian Resmi",
+    "trustToggle": "🔒 How does anti-cheat work?",
+    "trustStep1": "Each player seals their move inside a cryptographic envelope (SHA-256 hash) before sending.",
+    "trustStep2": "Neither side reveals until both sealed envelopes arrive — late throws are impossible.",
+    "trustStep3": "Both browsers verify the fingerprint automatically; any tampering voids the round immediately.",
+    "tapAgainLock": "Tap again to lock",
+    "inviteShareLine": "{host} invited you to Anti-Cheat RPS ({fmt})",
+    "joinPreviewHost": "{host} invited you to duel",
+    "sealMainText": "FAIR PLAY",
+    "flavorCleanSweep": "Clean sweep ({w}:0) — total domination!",
+    "flavorManyTies": "Telepathic! {n} ties before deciding the winner.",
+    "flavorHandicapWin": "Beat the handicap odds — epic comeback!"
   },
   "vi": {
     "name": "Tiếng Việt",
@@ -3622,15 +3900,15 @@ const messages = {
     "updateFailed": "Không thể cập nhật. Hãy kiểm tra kết nối và thử lại.",
     "appTitle": "Oẳn Tù Tì chống gian lận",
     "helpIntro": "Fair online Rock Paper Scissors using SHA-256 Commit-Reveal: both sides hash & lock their move before revealing, preventing late throws or tampering. Includes QR rooms, match agreements, handicap rules, local 2P, and offline AI practice.",
-    "tabCreate": "Host Online",
-    "tabJoin": "Join Room",
-    "tabLocal": "Local 2P",
-    "tabSolo": "Practice AI",
-    "nicknameLabel": "Nickname (optional)",
+    "tabCreate": "Tạo phòng",
+    "tabJoin": "Vào phòng",
+    "tabLocal": "2P chung máy",
+    "tabSolo": "Luyện với AI",
+    "nicknameLabel": "Tên (tùy chọn)",
     "nicknamePlaceholder": "Host / Challenger",
     "player2NameLabel": "Player 2 (optional)",
-    "roomCodeLabel": "Room code",
-    "joinRoomBtn": "Join room",
+    "roomCodeLabel": "Mã phòng",
+    "joinRoomBtn": "Vào phòng",
     "formatLabel": "Match format",
     "fmtCasual": "Single round (free play)",
     "fmtCasualShort": "Free play",
@@ -3659,22 +3937,22 @@ const messages = {
     "drawHostWins": "Tie counts as Host win",
     "drawGuestWins": "Tie counts as Challenger win",
     "drawWinnerRule": "Tie counts as {name} win",
-    "createRoomBtn": "Create room & QR code",
+    "createRoomBtn": "Tạo phòng & mã QR",
     "qrScanHint": "Scan with a phone camera to join directly.",
-    "copyInviteBtn": "Copy invite link",
-    "cancelRoomBtn": "Cancel",
+    "copyInviteBtn": "Sao chép liên kết",
+    "cancelRoomBtn": "Hủy",
     "localIntro": "Take turns picking privately on the same device with a hand-off shield.",
-    "startLocalBtn": "Start local 2P match",
+    "startLocalBtn": "Bắt đầu 2P chung máy",
     "soloIntro": "Try the commit-reveal lock flow, handicaps, and proof card against a fair random AI — works completely offline.",
-    "startSoloBtn": "Start practice match",
+    "startSoloBtn": "Bắt đầu luyện AI",
     "trustSummary": "Commit-Reveal SHA-256: moves are hashed & locked before either side reveals, preventing late throws or tampering.",
-    "agreeTitle": "Match Agreement",
+    "agreeTitle": "Xác nhận thỏa thuận",
     "agreeGuestSub": "Review the locked rules below before starting.",
     "agreeHostSub": "Waiting for your opponent to accept the agreement…",
     "waitingGuestAgree": "Waiting for challenger to agree…",
     "contractHashLabel": "Agreement ID",
-    "agreeAcceptBtn": "Agree & Start",
-    "agreeDeclineBtn": "Leave",
+    "agreeAcceptBtn": "Đồng ý & Bắt đầu",
+    "agreeDeclineBtn": "Rời phòng",
     "oppDeclinedAgree": "Opponent declined the agreement.",
     "playersLabel": "Players",
     "firstToN": "First to {n} wins",
@@ -3690,10 +3968,10 @@ const messages = {
     "waitMoreBtn": "Keep waiting",
     "endTimeoutBtn": "End & save current score",
     "roundLabel": "Round {n}",
-    "moveScissors": "Scissors",
-    "moveRock": "Rock",
-    "movePaper": "Paper",
-    "lockMoveBtn": "🔒 Lock in move",
+    "moveScissors": "Kéo",
+    "moveRock": "Búa",
+    "movePaper": "Bao",
+    "lockMoveBtn": "🔒 Khóa nước đi",
     "statusChooseMove": "Choose your move",
     "statusPickedNotLocked": "Selected — tap Lock",
     "statusLocked": "Locked",
@@ -3701,22 +3979,22 @@ const messages = {
     "statusThinking": "Choosing…",
     "statusWaitingTurn": "Waiting turn…",
     "waitingOppLock": "Waiting for opponent to lock…",
-    "tieReplayBanner": "Tie! Go again",
+    "tieReplayBanner": "Hòa! Chơi lại",
     "tieHandicapWin": "Tie → {name} wins (handicap)",
     "roundWinnerBanner": "{name} wins!",
-    "youWinRound": "You win this round!",
-    "youLoseRound": "Opponent wins this round",
+    "youWinRound": "Bạn thắng!",
+    "youLoseRound": "Bạn thua ván này",
     "verifiedFair": "Verified fair (SHA-256)",
     "tamperDetected": "Move tampering detected! Round voided.",
     "localPassPrompt": "Pass the device to {name}",
     "localPassReadyBtn": "I’m ready",
     "casualNextPrompt": "Want to play another round?",
-    "nextRoundBtn": "Play another round",
+    "nextRoundBtn": "Chơi ván nữa",
     "waitingOppNext": "Waiting for opponent to accept…",
     "oppReadyNext": "Opponent wants another round!",
-    "backLobbyBtn": "Back to lobby",
-    "forfeitBtn": "Forfeit",
-    "leaveRoomBtn": "Leave",
+    "backLobbyBtn": "Về sảnh",
+    "forfeitBtn": "Nhận thua",
+    "leaveRoomBtn": "Rời",
     "proofOfficialBadge": "Official Result",
     "proofForfeitBadge": "Forfeit",
     "proofTimeoutBadge": "Disconnected",
@@ -3729,9 +4007,9 @@ const messages = {
     "roundTieShort": "Tie",
     "autoPickTag": "Timeout auto-pick",
     "verifiedAllCount": "{n}/{n} rounds SHA-256 verified",
-    "downloadProofBtn": "Save proof image (PNG)",
-    "copyProofBtn": "Copy result text",
-    "rematchBtn": "Rematch",
+    "downloadProofBtn": "Lưu ảnh kết quả (PNG)",
+    "copyProofBtn": "Sao chép kết quả",
+    "rematchBtn": "Đấu lại",
     "downloadedProof": "Proof image saved.",
     "copiedProof": "Result text copied.",
     "copiedInvite": "Room {code} invite link copied.",
@@ -3761,7 +4039,21 @@ const messages = {
     "proofMutualForfeitTitle": "Both Players Forfeited",
     "waitingOppRematch": "Rematch requested — waiting for opponent…",
     "oppWantsRematch": "Opponent wants a rematch! Tap Rematch to start.",
-    "spectatorDisconnectedNotice": "Spectator connection lost. Reconnecting…"
+    "spectatorDisconnectedNotice": "Spectator connection lost. Reconnecting…",
+    "tagline": "Không ra chậm, không đổi nước. Hoàn toàn công bằng.",
+    "presetQuick": "⚡ Chơi nhanh",
+    "presetFormal": "⚖️ Thỏa thuận chính thức",
+    "trustToggle": "🔒 How does anti-cheat work?",
+    "trustStep1": "Each player seals their move inside a cryptographic envelope (SHA-256 hash) before sending.",
+    "trustStep2": "Neither side reveals until both sealed envelopes arrive — late throws are impossible.",
+    "trustStep3": "Both browsers verify the fingerprint automatically; any tampering voids the round immediately.",
+    "tapAgainLock": "Tap again to lock",
+    "inviteShareLine": "{host} invited you to Anti-Cheat RPS ({fmt})",
+    "joinPreviewHost": "{host} invited you to duel",
+    "sealMainText": "FAIR PLAY",
+    "flavorCleanSweep": "Clean sweep ({w}:0) — total domination!",
+    "flavorManyTies": "Telepathic! {n} ties before deciding the winner.",
+    "flavorHandicapWin": "Beat the handicap odds — epic comeback!"
   },
   "th": {
     "name": "ไทย",
@@ -3794,15 +4086,15 @@ const messages = {
     "updateFailed": "อัปเดตไม่สำเร็จ โปรดตรวจสอบการเชื่อมต่อแล้วลองอีกครั้ง",
     "appTitle": "เป่ายิ้งฉุบกันโกง",
     "helpIntro": "Fair online Rock Paper Scissors using SHA-256 Commit-Reveal: both sides hash & lock their move before revealing, preventing late throws or tampering. Includes QR rooms, match agreements, handicap rules, local 2P, and offline AI practice.",
-    "tabCreate": "Host Online",
-    "tabJoin": "Join Room",
-    "tabLocal": "Local 2P",
-    "tabSolo": "Practice AI",
-    "nicknameLabel": "Nickname (optional)",
+    "tabCreate": "สร้างห้อง",
+    "tabJoin": "เข้าห้อง",
+    "tabLocal": "เล่น 2 คนเครื่องเดียว",
+    "tabSolo": "ฝึกกับ AI",
+    "nicknameLabel": "ชื่อเล่น (ไม่บังคับ)",
     "nicknamePlaceholder": "Host / Challenger",
     "player2NameLabel": "Player 2 (optional)",
-    "roomCodeLabel": "Room code",
-    "joinRoomBtn": "Join room",
+    "roomCodeLabel": "รหัสห้อง",
+    "joinRoomBtn": "เข้าห้อง",
     "formatLabel": "Match format",
     "fmtCasual": "Single round (free play)",
     "fmtCasualShort": "Free play",
@@ -3831,22 +4123,22 @@ const messages = {
     "drawHostWins": "Tie counts as Host win",
     "drawGuestWins": "Tie counts as Challenger win",
     "drawWinnerRule": "Tie counts as {name} win",
-    "createRoomBtn": "Create room & QR code",
+    "createRoomBtn": "สร้างห้องและ QR",
     "qrScanHint": "Scan with a phone camera to join directly.",
-    "copyInviteBtn": "Copy invite link",
-    "cancelRoomBtn": "Cancel",
+    "copyInviteBtn": "คัดลอกลิงก์เชิญ",
+    "cancelRoomBtn": "ยกเลิก",
     "localIntro": "Take turns picking privately on the same device with a hand-off shield.",
-    "startLocalBtn": "Start local 2P match",
+    "startLocalBtn": "เริ่มเล่น 2 คน",
     "soloIntro": "Try the commit-reveal lock flow, handicaps, and proof card against a fair random AI — works completely offline.",
-    "startSoloBtn": "Start practice match",
+    "startSoloBtn": "เริ่มฝึกกับ AI",
     "trustSummary": "Commit-Reveal SHA-256: moves are hashed & locked before either side reveals, preventing late throws or tampering.",
-    "agreeTitle": "Match Agreement",
+    "agreeTitle": "ยืนยันข้อตกลง",
     "agreeGuestSub": "Review the locked rules below before starting.",
     "agreeHostSub": "Waiting for your opponent to accept the agreement…",
     "waitingGuestAgree": "Waiting for challenger to agree…",
     "contractHashLabel": "Agreement ID",
-    "agreeAcceptBtn": "Agree & Start",
-    "agreeDeclineBtn": "Leave",
+    "agreeAcceptBtn": "ตกลงและเริ่ม",
+    "agreeDeclineBtn": "ออก",
     "oppDeclinedAgree": "Opponent declined the agreement.",
     "playersLabel": "Players",
     "firstToN": "First to {n} wins",
@@ -3862,10 +4154,10 @@ const messages = {
     "waitMoreBtn": "Keep waiting",
     "endTimeoutBtn": "End & save current score",
     "roundLabel": "Round {n}",
-    "moveScissors": "Scissors",
-    "moveRock": "Rock",
-    "movePaper": "Paper",
-    "lockMoveBtn": "🔒 Lock in move",
+    "moveScissors": "กรรไกร",
+    "moveRock": "ค้อน",
+    "movePaper": "กระดาษ",
+    "lockMoveBtn": "🔒 ล็อกการออกมือ",
     "statusChooseMove": "Choose your move",
     "statusPickedNotLocked": "Selected — tap Lock",
     "statusLocked": "Locked",
@@ -3873,22 +4165,22 @@ const messages = {
     "statusThinking": "Choosing…",
     "statusWaitingTurn": "Waiting turn…",
     "waitingOppLock": "Waiting for opponent to lock…",
-    "tieReplayBanner": "Tie! Go again",
+    "tieReplayBanner": "เสมอ! ออกใหม่",
     "tieHandicapWin": "Tie → {name} wins (handicap)",
     "roundWinnerBanner": "{name} wins!",
-    "youWinRound": "You win this round!",
-    "youLoseRound": "Opponent wins this round",
+    "youWinRound": "คุณชนะ!",
+    "youLoseRound": "คุณแพ้รอบนี้",
     "verifiedFair": "Verified fair (SHA-256)",
     "tamperDetected": "Move tampering detected! Round voided.",
     "localPassPrompt": "Pass the device to {name}",
     "localPassReadyBtn": "I’m ready",
     "casualNextPrompt": "Want to play another round?",
-    "nextRoundBtn": "Play another round",
+    "nextRoundBtn": "เล่นอีกรอบ",
     "waitingOppNext": "Waiting for opponent to accept…",
     "oppReadyNext": "Opponent wants another round!",
-    "backLobbyBtn": "Back to lobby",
-    "forfeitBtn": "Forfeit",
-    "leaveRoomBtn": "Leave",
+    "backLobbyBtn": "กลับหน้าแรก",
+    "forfeitBtn": "ยอมแพ้",
+    "leaveRoomBtn": "ออก",
     "proofOfficialBadge": "Official Result",
     "proofForfeitBadge": "Forfeit",
     "proofTimeoutBadge": "Disconnected",
@@ -3901,9 +4193,9 @@ const messages = {
     "roundTieShort": "Tie",
     "autoPickTag": "Timeout auto-pick",
     "verifiedAllCount": "{n}/{n} rounds SHA-256 verified",
-    "downloadProofBtn": "Save proof image (PNG)",
-    "copyProofBtn": "Copy result text",
-    "rematchBtn": "Rematch",
+    "downloadProofBtn": "บันทึกรูปหลักฐาน (PNG)",
+    "copyProofBtn": "คัดลอกผลลัพธ์",
+    "rematchBtn": "แข่งอีกครั้ง",
     "downloadedProof": "Proof image saved.",
     "copiedProof": "Result text copied.",
     "copiedInvite": "Room {code} invite link copied.",
@@ -3933,7 +4225,21 @@ const messages = {
     "proofMutualForfeitTitle": "Both Players Forfeited",
     "waitingOppRematch": "Rematch requested — waiting for opponent…",
     "oppWantsRematch": "Opponent wants a rematch! Tap Rematch to start.",
-    "spectatorDisconnectedNotice": "Spectator connection lost. Reconnecting…"
+    "spectatorDisconnectedNotice": "Spectator connection lost. Reconnecting…",
+    "tagline": "ไม่ออกช้า ไม่เปลี่ยนมือ ยุติธรรม 100%",
+    "presetQuick": "⚡ เล่นเร็ว",
+    "presetFormal": "⚖️ ข้อตกลงเป็นทางการ",
+    "trustToggle": "🔒 How does anti-cheat work?",
+    "trustStep1": "Each player seals their move inside a cryptographic envelope (SHA-256 hash) before sending.",
+    "trustStep2": "Neither side reveals until both sealed envelopes arrive — late throws are impossible.",
+    "trustStep3": "Both browsers verify the fingerprint automatically; any tampering voids the round immediately.",
+    "tapAgainLock": "Tap again to lock",
+    "inviteShareLine": "{host} invited you to Anti-Cheat RPS ({fmt})",
+    "joinPreviewHost": "{host} invited you to duel",
+    "sealMainText": "FAIR PLAY",
+    "flavorCleanSweep": "Clean sweep ({w}:0) — total domination!",
+    "flavorManyTies": "Telepathic! {n} ties before deciding the winner.",
+    "flavorHandicapWin": "Beat the handicap odds — epic comeback!"
   }
 };
 
@@ -5921,6 +6227,7 @@ if (typeof module !== 'undefined' && module.exports) {
 
   // --- App State ---
   let activeTab = 'create'; // 'create' | 'join' | 'local' | 'solo'
+  let formalMode = false; // false = ⚡ Quick RPS, true = ⚖️ Formal Agreement
   let sessionMode = 'lobby'; // 'lobby' | 'online' | 'local' | 'solo'
   let myRole = 'host'; // 'host' | 'guest'
   let roomCode = '';
@@ -5952,6 +6259,51 @@ if (typeof module !== 'undefined' && module.exports) {
   let peerWaitTimer = null;
   let peerWaitLeft = 0;
   let disconnectKind = null; // null | 'self' | 'peer_wait' | 'peer_timeout'
+
+  // --- Lightweight Web Audio + Haptic Feedback ---
+  let audioCtx = null;
+  function playFeedback(kind) {
+    try {
+      if (navigator.vibrate) {
+        if (kind === 'lock') navigator.vibrate(25);
+        else if (kind === 'win') navigator.vibrate([30, 45, 30]);
+        else if (kind === 'tie') navigator.vibrate(18);
+      }
+    } catch {}
+    try {
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if (!AC) return;
+      if (!audioCtx) audioCtx = new AC();
+      if (audioCtx.state === 'suspended') audioCtx.resume();
+      const now = audioCtx.currentTime;
+      const osc = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+      osc.type = kind === 'win' ? 'triangle' : 'sine';
+      if (kind === 'lock') {
+        osc.frequency.setValueAtTime(340, now);
+        osc.frequency.exponentialRampToValueAtTime(520, now + 0.06);
+        gain.gain.setValueAtTime(0.08, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.07);
+        osc.connect(gain); gain.connect(audioCtx.destination);
+        osc.start(now); osc.stop(now + 0.08);
+      } else if (kind === 'win') {
+        osc.frequency.setValueAtTime(523, now);
+        osc.frequency.setValueAtTime(659, now + 0.08);
+        osc.frequency.setValueAtTime(784, now + 0.16);
+        gain.gain.setValueAtTime(0.11, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.28);
+        osc.connect(gain); gain.connect(audioCtx.destination);
+        osc.start(now); osc.stop(now + 0.29);
+      } else {
+        osc.frequency.setValueAtTime(kind === 'tie' ? 392 : 260, now);
+        osc.frequency.exponentialRampToValueAtTime(kind === 'tie' ? 392 : 190, now + 0.12);
+        gain.gain.setValueAtTime(0.08, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.14);
+        osc.connect(gain); gain.connect(audioCtx.destination);
+        osc.start(now); osc.stop(now + 0.15);
+      }
+    } catch {}
+  }
 
   // --- Toast ---
   let toastTimer = null;
@@ -6092,11 +6444,30 @@ if (typeof module !== 'undefined' && module.exports) {
     }
   }
 
-  function buildRoomInviteUrl(code) {
-    if (location.protocol === 'http:' || location.protocol === 'https:') {
-      return `${location.origin}${location.pathname}?room=${code}`;
-    }
-    return `${PUBLIC_URL}?room=${code}`;
+  function buildRoomInviteUrl(code, includePreview = false) {
+    const base = (location.protocol === 'http:' || location.protocol === 'https:')
+      ? `${location.origin}${location.pathname}?room=${code}`
+      : `${PUBLIC_URL}?room=${code}`;
+    if (!includePreview) return base;
+    const hp = new URLSearchParams();
+    const hName = (pendingNames.hostName || '').trim();
+    if (hName && hName !== T().defaultHost) hp.set('h', hName);
+    if (pendingContract && pendingContract.stakes) hp.set('s', pendingContract.stakes);
+    const qs = hp.toString();
+    return qs ? `${base}#${qs}` : base;
+  }
+
+  function buildInviteShareMessage(code) {
+    const t = T();
+    const url = buildRoomInviteUrl(code, true);
+    const hName = (pendingNames.hostName || t.defaultHost).trim();
+    const stakes = pendingContract && pendingContract.stakes ? `｜${pendingContract.stakes}` : '';
+    const fmt = pendingContract && pendingContract.mode === 'match'
+      ? (pendingContract.hostTarget === pendingContract.guestTarget
+        ? t.firstToN.replace('{n}', String(pendingContract.hostTarget))
+        : t.handicapTag)
+      : t.fmtCasualShort;
+    return `${t.inviteShareLine.replace('{host}', hName).replace('{fmt}', fmt)}${stakes}\n${url}`;
   }
 
   function renderQrInto(container, url) {
@@ -6137,6 +6508,7 @@ if (typeof module !== 'undefined' && module.exports) {
   }
 
   function readContractFromForm() {
+    if (!formalMode) return E.defaultContract();
     const fmt = el('formatSelect').value;
     const mode = fmt === 'casual' ? 'casual' : 'match';
     const baseTarget = fmt === 'bo1' ? 1 : (fmt === 'bo3' ? 2 : (fmt === 'bo5' ? 3 : Number(el('customTargetInput').value) || 3));
@@ -6164,10 +6536,23 @@ if (typeof module !== 'undefined' && module.exports) {
     el('timerRuleNote').hidden = Number(el('timeLimitSelect').value) === 0;
   }
 
+  function setFormalMode(isFormal) {
+    formalMode = Boolean(isFormal);
+    el('presetQuickBtn').setAttribute('aria-pressed', formalMode ? 'false' : 'true');
+    el('presetFormalBtn').setAttribute('aria-pressed', formalMode ? 'true' : 'false');
+    el('formalFields').hidden = !formalMode;
+    if (formalMode && el('formatSelect').value === 'casual') {
+      el('formatSelect').value = 'bo3';
+      syncFormVisibility(true);
+    }
+  }
+
   function setLobbyTab(tab) {
     activeTab = tab;
     for (const [id, key] of [['tabCreate', 'create'], ['tabJoin', 'join'], ['tabLocal', 'local'], ['tabSolo', 'solo']]) {
-      el(id).setAttribute('aria-pressed', tab === key ? 'true' : 'false');
+      const sel = tab === key ? 'true' : 'false';
+      el(id).setAttribute('aria-pressed', sel);
+      el(id).setAttribute('aria-selected', sel);
     }
     el('paneJoin').hidden = tab !== 'join';
     el('contractSetupBox').hidden = tab === 'join';
@@ -6581,12 +6966,20 @@ if (typeof module !== 'undefined' && module.exports) {
       el('movePicker').hidden = isSpectator;
     }
 
-    // Single-source-of-truth button enablement
+    // Single-source-of-truth button enablement + double-tap lock hint
     const blocked = roundState.myLocked || roundState.settled || roundState.tamperError || roundState.revealTimeout || Boolean(disconnectKind) || forfeitPending;
     for (const btn of document.querySelectorAll('.move-btn')) {
       const m = btn.dataset.move;
-      btn.setAttribute('aria-pressed', (!roundState.myLocked && roundState.myDraft === m) ? 'true' : 'false');
+      const isSelected = !roundState.myLocked && roundState.myDraft === m;
+      btn.setAttribute('aria-pressed', isSelected ? 'true' : 'false');
       btn.disabled = blocked;
+      let sub = btn.querySelector('.move-sub');
+      if (isSelected && !blocked) {
+        if (!sub) { sub = document.createElement('span'); sub.className = 'move-sub'; btn.appendChild(sub); }
+        sub.textContent = t.tapAgainLock;
+      } else if (sub) {
+        sub.remove();
+      }
     }
     el('lockMoveBtn').disabled = blocked || !roundState.myDraft;
     el('forfeitBtn').disabled = forfeitPending;
@@ -6609,6 +7002,7 @@ if (typeof module !== 'undefined' && module.exports) {
     roundState.myCommit = commit;
     roundState.myAuto = Boolean(isAuto);
     roundState.myLocked = true;
+    playFeedback('lock');
     renderStage();
 
     if (sessionMode === 'solo') {
@@ -6725,6 +7119,12 @@ if (typeof module !== 'undefined' && module.exports) {
       hostMove, guestMove, hostAuto, guestAuto, verified: true, hostCommit, guestCommit
     });
 
+    if (entry) {
+      if (entry.outcome === 'draw') playFeedback('tie');
+      else if (sessionMode === 'local' || entry.outcome === myRole) playFeedback('win');
+      else playFeedback('lose');
+    }
+
     updateScoreboard();
     renderStage();
     broadcastSpectators();
@@ -6766,6 +7166,20 @@ if (typeof module !== 'undefined' && module.exports) {
   }
 
   // --- Proof / Settlement Card & PNG Export ---
+  function computeProofFlavor(m) {
+    if (!m || !m.winner || m.finishReason !== 'target_reached') return '';
+    const t = T();
+    const wWins = m.winner === 'host' ? m.hostWins : m.guestWins;
+    const lWins = m.winner === 'host' ? m.guestWins : m.hostWins;
+    const wTarget = m.winner === 'host' ? m.contract.hostTarget : m.contract.guestTarget;
+    const lTarget = m.winner === 'host' ? m.contract.guestTarget : m.contract.hostTarget;
+    const againstDrawHandicap = (m.winner === 'host' && m.contract.drawRule === 'guest') || (m.winner === 'guest' && m.contract.drawRule === 'host');
+    if (wTarget > lTarget || againstDrawHandicap) return t.flavorHandicapWin;
+    if (m.draws >= 3) return t.flavorManyTies.replace('{n}', String(m.draws));
+    if (wWins >= 2 && lWins === 0) return t.flavorCleanSweep.replace('{w}', String(wWins));
+    return '';
+  }
+
   function buildProofPlainText() {
     if (!match) return '';
     const t = T();
@@ -6780,6 +7194,8 @@ if (typeof module !== 'undefined' && module.exports) {
       lines.push(t.proofWinnerTitle.replace('{name}', wName));
     }
     lines.push(`${hName} ${match.hostWins} : ${match.guestWins} ${gName}` + (match.draws > 0 ? ` (${t.drawsCount.replace('{n}', String(match.draws))})` : ''));
+    const flavor = computeProofFlavor(match);
+    if (flavor) lines.push(flavor);
     for (const [k, v] of formatContractSummaryRows(match.contract, hName, gName)) {
       lines.push(`${k}: ${v}`);
     }
@@ -6828,6 +7244,9 @@ if (typeof module !== 'undefined' && module.exports) {
     }
 
     el('proofScoreLine').textContent = `${hName}  ${match.hostWins} : ${match.guestWins}  ${gName}`;
+    const flavor = computeProofFlavor(match);
+    el('proofFlavorLine').textContent = flavor;
+    el('proofFlavorLine').hidden = !flavor;
     const ts = new Date(match.finishedAt || Date.now()).toLocaleString();
     const metaParts = [ts];
     if (roomCode) metaParts.push(t.badgeOnline.replace('{code}', roomCode));
@@ -6869,9 +7288,20 @@ if (typeof module !== 'undefined' && module.exports) {
     const hName = displayHostName();
     const gName = displayGuestName();
     const rows = formatContractSummaryRows(match.contract, hName, gName);
-    const recent = match.history.slice(0, 12);
+    if (match.finishReason === 'host_forfeit') rows.push([t.resultNoteLabel, t.reasonForfeit.replace('{name}', hName)]);
+    else if (match.finishReason === 'guest_forfeit') rows.push([t.resultNoteLabel, t.reasonForfeit.replace('{name}', gName)]);
+    else if (match.finishReason === 'mutual_forfeit') rows.push([t.resultNoteLabel, t.proofMutualForfeitTitle]);
+    else if (match.finishReason === 'peer_timeout') rows.push([t.resultNoteLabel, t.reasonPeerTimeout]);
+    else if (match.finishReason === 'reveal_timeout') rows.push([t.resultNoteLabel, t.revealTimeoutErr]);
+    else if (match.finishReason === 'tamper_abort') rows.push([t.resultNoteLabel, t.tamperDetected]);
+
+    const MAX_PNG_ROUNDS = 24;
+    const recent = match.history.slice(0, MAX_PNG_ROUNDS);
+    const omittedCount = Math.max(0, match.history.length - recent.length);
+    const flavor = computeProofFlavor(match);
+    const hasStakesBanner = Boolean(match.contract.stakes);
     const W = 760;
-    const H = 260 + rows.length * 36 + recent.length * 30 + 90;
+    const H = 270 + (flavor ? 30 : 0) + (hasStakesBanner ? 64 : 0) + rows.length * 36 + recent.length * 30 + (omittedCount > 0 ? 30 : 0) + 128;
     const canvas = document.createElement('canvas');
     canvas.width = W;
     canvas.height = H;
@@ -6886,6 +7316,26 @@ if (typeof module !== 'undefined' && module.exports) {
     ctx.fillRect(28, 28, W - 56, H - 56);
     ctx.strokeRect(28, 28, W - 56, H - 56);
 
+    // Digital red circular verification stamp in top-right corner
+    ctx.save();
+    ctx.translate(W - 118, 108);
+    ctx.rotate(-0.24);
+    ctx.strokeStyle = 'rgba(182, 46, 40, 0.78)';
+    ctx.fillStyle = 'rgba(182, 46, 40, 0.06)';
+    ctx.lineWidth = 3.5;
+    ctx.beginPath(); ctx.arc(0, 0, 50, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+    ctx.lineWidth = 1.4;
+    ctx.beginPath(); ctx.arc(0, 0, 42, 0, Math.PI * 2); ctx.stroke();
+    ctx.fillStyle = 'rgba(182, 46, 40, 0.88)';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.font = '800 17px system-ui, -apple-system, sans-serif';
+    ctx.fillText(t.sealMainText, 0, -9);
+    ctx.font = '700 11px system-ui, -apple-system, sans-serif';
+    ctx.fillText('SHA-256 ✓', 0, 14);
+    ctx.restore();
+    ctx.textBaseline = 'alphabetic';
+
     let y = 76;
     ctx.textAlign = 'center';
     ctx.fillStyle = '#2f5244';
@@ -6894,16 +7344,41 @@ if (typeof module !== 'undefined' && module.exports) {
 
     y += 46;
     ctx.fillStyle = '#24231f';
-    ctx.font = '800 32px system-ui, -apple-system, sans-serif';
-    const headline = match.finishReason === 'peer_timeout'
-      ? t.proofTimeoutTitle
-      : t.proofWinnerTitle.replace('{name}', match.winner === 'host' ? hName : gName);
+    ctx.font = '800 30px system-ui, -apple-system, sans-serif';
+    let headline = '';
+    if (match.finishReason === 'peer_timeout') headline = t.proofTimeoutTitle;
+    else if (match.finishReason === 'mutual_forfeit') headline = t.proofMutualForfeitTitle;
+    else if (match.finishReason === 'reveal_timeout') headline = t.revealTimeoutErr;
+    else if (match.finishReason === 'tamper_abort') headline = t.tamperDetected;
+    else if (match.winner) headline = t.proofWinnerTitle.replace('{name}', match.winner === 'host' ? hName : gName);
+    else headline = t.proofOfficialBadge;
     ctx.fillText(headline, W / 2, y);
 
     y += 46;
     ctx.fillStyle = '#2f5244';
     ctx.font = '800 36px system-ui, -apple-system, sans-serif';
     ctx.fillText(`${hName}  ${match.hostWins} : ${match.guestWins}  ${gName}`, W / 2, y);
+
+    if (flavor) {
+      y += 30;
+      ctx.fillStyle = '#9a5b13';
+      ctx.font = '700 19px system-ui, -apple-system, sans-serif';
+      ctx.fillText(flavor, W / 2, y);
+    }
+
+    if (hasStakesBanner) {
+      y += 18;
+      ctx.fillStyle = '#eef5f1';
+      ctx.strokeStyle = '#c3dfd0';
+      ctx.lineWidth = 1.5;
+      ctx.fillRect(56, y, W - 112, 46);
+      ctx.strokeRect(56, y, W - 112, 46);
+      ctx.fillStyle = '#1f4536';
+      ctx.font = '700 21px system-ui, -apple-system, sans-serif';
+      const sTxt = match.contract.stakes.length > 32 ? match.contract.stakes.slice(0, 31) + '…' : match.contract.stakes;
+      ctx.fillText(`⚖️ ${sTxt}`, W / 2, y + 30);
+      y += 46;
+    }
 
     y += 32;
     ctx.fillStyle = '#6c665c';
@@ -6944,12 +7419,36 @@ if (typeof module !== 'undefined' && module.exports) {
         ctx.fillText(`${resTxt}  ✓`, W - 56, y);
         y += 30;
       }
+      if (omittedCount > 0) {
+        ctx.textAlign = 'center';
+        ctx.fillStyle = '#6c665c';
+        ctx.font = '500 16px system-ui, -apple-system, sans-serif';
+        ctx.fillText(`… (+${omittedCount})`, W / 2, y);
+      }
     }
 
-    ctx.textAlign = 'center';
+    // Mini QR code in bottom-right corner so bystanders can scan & start their own match
+    if (typeof QrEncode === 'function') {
+      const grid = QrEncode(PUBLIC_URL, 'raw', { border: 1, scale: 1 });
+      const qrPx = 74;
+      const cell = qrPx / grid.length;
+      const qx = W - 52 - qrPx;
+      const qy = H - 44 - qrPx;
+      ctx.fillStyle = '#ffffff';
+      ctx.fillRect(qx - 4, qy - 4, qrPx + 8, qrPx + 8);
+      ctx.fillStyle = '#1f2b26';
+      grid.forEach((row, ry) => row.forEach((bit, rx) => {
+        if (bit) ctx.fillRect(qx + rx * cell, qy + ry * cell, Math.ceil(cell), Math.ceil(cell));
+      }));
+    }
+
+    ctx.textAlign = 'left';
     ctx.fillStyle = '#23684a';
     ctx.font = '600 17px system-ui, -apple-system, sans-serif';
-    ctx.fillText(`🔒 ${t.verifiedAllCount.replaceAll('{n}', String(match.history.length))} · peterkuo.github.io/rock-paper-scissors/`, W / 2, H - 46);
+    ctx.fillText(`🔒 ${t.verifiedAllCount.replaceAll('{n}', String(match.history.length))}`, 56, H - 72);
+    ctx.fillStyle = '#6c665c';
+    ctx.font = '500 15px system-ui, -apple-system, sans-serif';
+    ctx.fillText('peterkuo.github.io/rock-paper-scissors/', 56, H - 48);
 
     canvas.toBlob(blob => {
       if (!blob) return;
@@ -7218,7 +7717,7 @@ if (typeof module !== 'undefined' && module.exports) {
     el('createRoomBtn').disabled = true;
     el('createdRoomCode').textContent = code;
     el('createdRoomBox').hidden = false;
-    renderQrInto(el('roomQrBox'), buildRoomInviteUrl(code));
+    renderQrInto(el('roomQrBox'), buildRoomInviteUrl(code, true));
 
     pvpSession = PVP.createRoom('rps', code, {
       onSignalingChange(alive) {
@@ -7381,6 +7880,8 @@ if (typeof module !== 'undefined' && module.exports) {
   el('tabJoin').onclick = () => setLobbyTab('join');
   el('tabLocal').onclick = () => setLobbyTab('local');
   el('tabSolo').onclick = () => setLobbyTab('solo');
+  el('presetQuickBtn').onclick = () => setFormalMode(false);
+  el('presetFormalBtn').onclick = () => setFormalMode(true);
 
   el('nicknameInput').oninput = () => {
     try { localStorage.setItem(NAME_KEY, el('nicknameInput').value.trim().slice(0, 24)); } catch {}
@@ -7399,7 +7900,7 @@ if (typeof module !== 'undefined' && module.exports) {
   el('cancelRoomBtn').onclick = () => { teardownSession(); el('lobbyStatus').textContent = ''; };
   el('copyInviteBtn').onclick = () => {
     if (!roomCode) return;
-    copyText(buildRoomInviteUrl(roomCode), T().copiedInvite.replace('{code}', roomCode), el('copyInviteBtn'));
+    copyText(buildInviteShareMessage(roomCode), T().copiedInvite.replace('{code}', roomCode), el('copyInviteBtn'));
   };
   el('joinRoomBtn').onclick = () => startOnlineGuest(el('joinCodeInput').value);
 
@@ -7448,14 +7949,29 @@ if (typeof module !== 'undefined' && module.exports) {
 
   for (const btn of document.querySelectorAll('.move-btn')) {
     btn.onclick = () => {
-      if (!roundState || roundState.myLocked || roundState.settled || disconnectKind) return;
-      roundState.myDraft = btn.dataset.move;
+      if (!roundState || roundState.myLocked || roundState.settled || disconnectKind || forfeitPending) return;
+      const m = btn.dataset.move;
+      if (roundState.myDraft === m) {
+        lockMyMove(m, false);
+        return;
+      }
+      roundState.myDraft = m;
       renderStage();
     };
   }
   el('lockMoveBtn').onclick = () => {
     if (roundState && roundState.myDraft) lockMyMove(roundState.myDraft, false);
   };
+  document.addEventListener('keydown', ev => {
+    if (el('viewArena').hidden || el('movePicker').hidden || document.querySelector('dialog[open]')) return;
+    const tag = ev.target && ev.target.tagName;
+    if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
+    if (!roundState || roundState.myLocked || roundState.settled || disconnectKind || forfeitPending) return;
+    if (ev.key === '1') { roundState.myDraft = 'scissors'; renderStage(); }
+    else if (ev.key === '2') { roundState.myDraft = 'rock'; renderStage(); }
+    else if (ev.key === '3') { roundState.myDraft = 'paper'; renderStage(); }
+    else if (ev.key === 'Enter' && roundState.myDraft) { ev.preventDefault(); lockMyMove(roundState.myDraft, false); }
+  });
   el('localPassReadyBtn').onclick = () => {
     el('localPassOverlay').hidden = true;
     el('movePicker').hidden = false;
@@ -7606,14 +8122,26 @@ if (typeof module !== 'undefined' && module.exports) {
   translate();
   showView('viewLobby');
 
-  // Auto-join from ?room=XXXX
-  const urlRoom = new URLSearchParams(location.search).get('room') || new URLSearchParams(location.hash.replace(/^#/, '')).get('room');
+  // Auto-join from ?room=XXXX (with optional #h=host&s=stakes preview)
+  const searchP = new URLSearchParams(location.search);
+  const hashP = new URLSearchParams(location.hash.replace(/^#/, ''));
+  const urlRoom = searchP.get('room') || hashP.get('room');
+  const previewHost = (hashP.get('h') || '').trim().slice(0, 24);
+  const previewStakes = (hashP.get('s') || '').trim().slice(0, 160);
   if (urlRoom && PVP) {
     const clean = PVP.sanitizeRoomCode(urlRoom);
     if (clean.length >= 4) {
+      if (previewHost || previewStakes) {
+        const parts = [];
+        if (previewHost) parts.push(T().joinPreviewHost.replace('{host}', previewHost));
+        if (previewStakes) parts.push(previewStakes);
+        el('joinPreviewBanner').textContent = '⚔️ ' + parts.join('｜');
+        el('joinPreviewBanner').hidden = false;
+      }
       if (location.protocol !== 'file:') {
         const cleanUrl = new URL(location.href);
         cleanUrl.searchParams.delete('room');
+        cleanUrl.hash = '';
         history.replaceState(null, '', cleanUrl.pathname + cleanUrl.search);
       }
       setLobbyTab('join');

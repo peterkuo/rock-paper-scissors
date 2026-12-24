@@ -128,6 +128,26 @@ input[type="text"], input[type="number"], select {
 }
 
 .contract-box { display: grid; gap: 10px; padding-top: 4px; border-top: 1px solid var(--line); }
+.tagline { margin: 0; font-size: 0.92rem; color: var(--muted); text-align: center; font-weight: 500; }
+.preset-bar { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }
+.preset-btn {
+  min-height: 40px;
+  padding: 6px 10px;
+  border-radius: 10px;
+  border: 1px solid var(--line);
+  background: var(--bg);
+  color: var(--muted);
+  font: inherit;
+  font-size: 0.88rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+.preset-btn[aria-pressed="true"] {
+  border-color: var(--accent);
+  background: #e9f2ee;
+  color: var(--accent);
+}
+.formal-fields { display: grid; gap: 10px; }
 .chip-row { display: flex; flex-wrap: wrap; gap: 6px; }
 .chip-btn {
   border: 1px solid var(--line);
@@ -208,14 +228,34 @@ input[type="text"], input[type="number"], select {
 .qr-box svg { display: block; width: 100%; height: 100%; }
 
 .trust-pill {
-  display: flex;
-  gap: 8px;
-  align-items: flex-start;
-  font-size: 0.8rem;
+  font-size: 0.82rem;
   color: var(--muted);
   padding: 10px 12px;
   border-radius: 12px;
   background: var(--surface-2);
+}
+.trust-pill summary { cursor: pointer; font-weight: 600; color: var(--accent); }
+.trust-steps { margin: 8px 0 0; padding-inline-start: 20px; display: grid; gap: 4px; }
+.invite-preview {
+  margin: 0;
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: #edf5f1;
+  border: 1px solid #c3dfd0;
+  color: var(--accent);
+  font-size: 0.88rem;
+  font-weight: 600;
+}
+.proof-flavor {
+  margin: 2px 0 0;
+  font-size: 0.88rem;
+  font-weight: 600;
+  color: var(--warn);
+}
+.move-sub {
+  font-size: 0.72rem;
+  color: var(--accent);
+  font-weight: 600;
 }
 
 /* Agreement & Proof Terms */

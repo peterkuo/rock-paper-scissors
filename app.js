@@ -21,6 +21,7 @@
 
   // --- App State ---
   let activeTab = 'create'; // 'create' | 'join' | 'local' | 'solo'
+  let formalMode = false; // false = ⚡ Quick RPS, true = ⚖️ Formal Agreement
   let sessionMode = 'lobby'; // 'lobby' | 'online' | 'local' | 'solo'
   let myRole = 'host'; // 'host' | 'guest'
   let roomCode = '';
@@ -52,6 +53,51 @@
   let peerWaitTimer = null;
   let peerWaitLeft = 0;
   let disconnectKind = null; // null | 'self' | 'peer_wait' | 'peer_timeout'
+
+  // --- Lightweight Web Audio + Haptic Feedback ---
+  let audioCtx = null;
+  function playFeedback(kind) {
+    try {
+      if (navigator.vibrate) {
+        if (kind === 'lock') navigator.vibrate(25);
+        else if (kind === 'win') navigator.vibrate([30, 45, 30]);
+        else if (kind === 'tie') navigator.vibrate(18);
+      }
+    } catch {}
+    try {
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if (!AC) return;
+      if (!audioCtx) audioCtx = new AC();
+      if (audioCtx.state === 'suspended') audioCtx.resume();
+      const now = audioCtx.currentTime;
+      const osc = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+      osc.type = kind === 'win' ? 'triangle' : 'sine';
+      if (kind === 'lock') {
+        osc.frequency.setValueAtTime(340, now);
+        osc.frequency.exponentialRampToValueAtTime(520, now + 0.06);
+        gain.gain.setValueAtTime(0.08, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.07);
+        osc.connect(gain); gain.connect(audioCtx.destination);
+        osc.start(now); osc.stop(now + 0.08);
+      } else if (kind === 'win') {
+        osc.frequency.setValueAtTime(523, now);
+        osc.frequency.setValueAtTime(659, now + 0.08);
+        osc.frequency.setValueAtTime(784, now + 0.16);
+        gain.gain.setValueAtTime(0.11, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.28);
+        osc.connect(gain); gain.connect(audioCtx.destination);
+        osc.start(now); osc.stop(now + 0.29);
+      } else {
+        osc.frequency.setValueAtTime(kind === 'tie' ? 392 : 260, now);
+        osc.frequency.exponentialRampToValueAtTime(kind === 'tie' ? 392 : 190, now + 0.12);
+        gain.gain.setValueAtTime(0.08, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.14);
+        osc.connect(gain); gain.connect(audioCtx.destination);
+        osc.start(now); osc.stop(now + 0.15);
+      }
+    } catch {}
+  }
 
   // --- Toast ---
   let toastTimer = null;
@@ -192,11 +238,30 @@
     }
   }
 
-  function buildRoomInviteUrl(code) {
-    if (location.protocol === 'http:' || location.protocol === 'https:') {
-      return `${location.origin}${location.pathname}?room=${code}`;
-    }
-    return `${PUBLIC_URL}?room=${code}`;
+  function buildRoomInviteUrl(code, includePreview = false) {
+    const base = (location.protocol === 'http:' || location.protocol === 'https:')
+      ? `${location.origin}${location.pathname}?room=${code}`
+      : `${PUBLIC_URL}?room=${code}`;
+    if (!includePreview) return base;
+    const hp = new URLSearchParams();
+    const hName = (pendingNames.hostName || '').trim();
+    if (hName && hName !== T().defaultHost) hp.set('h', hName);
+    if (pendingContract && pendingContract.stakes) hp.set('s', pendingContract.stakes);
+    const qs = hp.toString();
+    return qs ? `${base}#${qs}` : base;
+  }
+
+  function buildInviteShareMessage(code) {
+    const t = T();
+    const url = buildRoomInviteUrl(code, true);
+    const hName = (pendingNames.hostName || t.defaultHost).trim();
+    const stakes = pendingContract && pendingContract.stakes ? `｜${pendingContract.stakes}` : '';
+    const fmt = pendingContract && pendingContract.mode === 'match'
+      ? (pendingContract.hostTarget === pendingContract.guestTarget
+        ? t.firstToN.replace('{n}', String(pendingContract.hostTarget))
+        : t.handicapTag)
+      : t.fmtCasualShort;
+    return `${t.inviteShareLine.replace('{host}', hName).replace('{fmt}', fmt)}${stakes}\n${url}`;
   }
 
   function renderQrInto(container, url) {
@@ -237,6 +302,7 @@
   }
 
   function readContractFromForm() {
+    if (!formalMode) return E.defaultContract();
     const fmt = el('formatSelect').value;
     const mode = fmt === 'casual' ? 'casual' : 'match';
     const baseTarget = fmt === 'bo1' ? 1 : (fmt === 'bo3' ? 2 : (fmt === 'bo5' ? 3 : Number(el('customTargetInput').value) || 3));
@@ -264,10 +330,23 @@
     el('timerRuleNote').hidden = Number(el('timeLimitSelect').value) === 0;
   }
 
+  function setFormalMode(isFormal) {
+    formalMode = Boolean(isFormal);
+    el('presetQuickBtn').setAttribute('aria-pressed', formalMode ? 'false' : 'true');
+    el('presetFormalBtn').setAttribute('aria-pressed', formalMode ? 'true' : 'false');
+    el('formalFields').hidden = !formalMode;
+    if (formalMode && el('formatSelect').value === 'casual') {
+      el('formatSelect').value = 'bo3';
+      syncFormVisibility(true);
+    }
+  }
+
   function setLobbyTab(tab) {
     activeTab = tab;
     for (const [id, key] of [['tabCreate', 'create'], ['tabJoin', 'join'], ['tabLocal', 'local'], ['tabSolo', 'solo']]) {
-      el(id).setAttribute('aria-pressed', tab === key ? 'true' : 'false');
+      const sel = tab === key ? 'true' : 'false';
+      el(id).setAttribute('aria-pressed', sel);
+      el(id).setAttribute('aria-selected', sel);
     }
     el('paneJoin').hidden = tab !== 'join';
     el('contractSetupBox').hidden = tab === 'join';
@@ -681,12 +760,20 @@
       el('movePicker').hidden = isSpectator;
     }
 
-    // Single-source-of-truth button enablement
+    // Single-source-of-truth button enablement + double-tap lock hint
     const blocked = roundState.myLocked || roundState.settled || roundState.tamperError || roundState.revealTimeout || Boolean(disconnectKind) || forfeitPending;
     for (const btn of document.querySelectorAll('.move-btn')) {
       const m = btn.dataset.move;
-      btn.setAttribute('aria-pressed', (!roundState.myLocked && roundState.myDraft === m) ? 'true' : 'false');
+      const isSelected = !roundState.myLocked && roundState.myDraft === m;
+      btn.setAttribute('aria-pressed', isSelected ? 'true' : 'false');
       btn.disabled = blocked;
+      let sub = btn.querySelector('.move-sub');
+      if (isSelected && !blocked) {
+        if (!sub) { sub = document.createElement('span'); sub.className = 'move-sub'; btn.appendChild(sub); }
+        sub.textContent = t.tapAgainLock;
+      } else if (sub) {
+        sub.remove();
+      }
     }
     el('lockMoveBtn').disabled = blocked || !roundState.myDraft;
     el('forfeitBtn').disabled = forfeitPending;
@@ -709,6 +796,7 @@
     roundState.myCommit = commit;
     roundState.myAuto = Boolean(isAuto);
     roundState.myLocked = true;
+    playFeedback('lock');
     renderStage();
 
     if (sessionMode === 'solo') {
@@ -825,6 +913,12 @@
       hostMove, guestMove, hostAuto, guestAuto, verified: true, hostCommit, guestCommit
     });
 
+    if (entry) {
+      if (entry.outcome === 'draw') playFeedback('tie');
+      else if (sessionMode === 'local' || entry.outcome === myRole) playFeedback('win');
+      else playFeedback('lose');
+    }
+
     updateScoreboard();
     renderStage();
     broadcastSpectators();
@@ -866,6 +960,20 @@
   }
 
   // --- Proof / Settlement Card & PNG Export ---
+  function computeProofFlavor(m) {
+    if (!m || !m.winner || m.finishReason !== 'target_reached') return '';
+    const t = T();
+    const wWins = m.winner === 'host' ? m.hostWins : m.guestWins;
+    const lWins = m.winner === 'host' ? m.guestWins : m.hostWins;
+    const wTarget = m.winner === 'host' ? m.contract.hostTarget : m.contract.guestTarget;
+    const lTarget = m.winner === 'host' ? m.contract.guestTarget : m.contract.hostTarget;
+    const againstDrawHandicap = (m.winner === 'host' && m.contract.drawRule === 'guest') || (m.winner === 'guest' && m.contract.drawRule === 'host');
+    if (wTarget > lTarget || againstDrawHandicap) return t.flavorHandicapWin;
+    if (m.draws >= 3) return t.flavorManyTies.replace('{n}', String(m.draws));
+    if (wWins >= 2 && lWins === 0) return t.flavorCleanSweep.replace('{w}', String(wWins));
+    return '';
+  }
+
   function buildProofPlainText() {
     if (!match) return '';
     const t = T();
@@ -880,6 +988,8 @@
       lines.push(t.proofWinnerTitle.replace('{name}', wName));
     }
     lines.push(`${hName} ${match.hostWins} : ${match.guestWins} ${gName}` + (match.draws > 0 ? ` (${t.drawsCount.replace('{n}', String(match.draws))})` : ''));
+    const flavor = computeProofFlavor(match);
+    if (flavor) lines.push(flavor);
     for (const [k, v] of formatContractSummaryRows(match.contract, hName, gName)) {
       lines.push(`${k}: ${v}`);
     }
@@ -928,6 +1038,9 @@
     }
 
     el('proofScoreLine').textContent = `${hName}  ${match.hostWins} : ${match.guestWins}  ${gName}`;
+    const flavor = computeProofFlavor(match);
+    el('proofFlavorLine').textContent = flavor;
+    el('proofFlavorLine').hidden = !flavor;
     const ts = new Date(match.finishedAt || Date.now()).toLocaleString();
     const metaParts = [ts];
     if (roomCode) metaParts.push(t.badgeOnline.replace('{code}', roomCode));
@@ -969,9 +1082,20 @@
     const hName = displayHostName();
     const gName = displayGuestName();
     const rows = formatContractSummaryRows(match.contract, hName, gName);
-    const recent = match.history.slice(0, 12);
+    if (match.finishReason === 'host_forfeit') rows.push([t.resultNoteLabel, t.reasonForfeit.replace('{name}', hName)]);
+    else if (match.finishReason === 'guest_forfeit') rows.push([t.resultNoteLabel, t.reasonForfeit.replace('{name}', gName)]);
+    else if (match.finishReason === 'mutual_forfeit') rows.push([t.resultNoteLabel, t.proofMutualForfeitTitle]);
+    else if (match.finishReason === 'peer_timeout') rows.push([t.resultNoteLabel, t.reasonPeerTimeout]);
+    else if (match.finishReason === 'reveal_timeout') rows.push([t.resultNoteLabel, t.revealTimeoutErr]);
+    else if (match.finishReason === 'tamper_abort') rows.push([t.resultNoteLabel, t.tamperDetected]);
+
+    const MAX_PNG_ROUNDS = 24;
+    const recent = match.history.slice(0, MAX_PNG_ROUNDS);
+    const omittedCount = Math.max(0, match.history.length - recent.length);
+    const flavor = computeProofFlavor(match);
+    const hasStakesBanner = Boolean(match.contract.stakes);
     const W = 760;
-    const H = 260 + rows.length * 36 + recent.length * 30 + 90;
+    const H = 270 + (flavor ? 30 : 0) + (hasStakesBanner ? 64 : 0) + rows.length * 36 + recent.length * 30 + (omittedCount > 0 ? 30 : 0) + 128;
     const canvas = document.createElement('canvas');
     canvas.width = W;
     canvas.height = H;
@@ -986,6 +1110,26 @@
     ctx.fillRect(28, 28, W - 56, H - 56);
     ctx.strokeRect(28, 28, W - 56, H - 56);
 
+    // Digital red circular verification stamp in top-right corner
+    ctx.save();
+    ctx.translate(W - 118, 108);
+    ctx.rotate(-0.24);
+    ctx.strokeStyle = 'rgba(182, 46, 40, 0.78)';
+    ctx.fillStyle = 'rgba(182, 46, 40, 0.06)';
+    ctx.lineWidth = 3.5;
+    ctx.beginPath(); ctx.arc(0, 0, 50, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+    ctx.lineWidth = 1.4;
+    ctx.beginPath(); ctx.arc(0, 0, 42, 0, Math.PI * 2); ctx.stroke();
+    ctx.fillStyle = 'rgba(182, 46, 40, 0.88)';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.font = '800 17px system-ui, -apple-system, sans-serif';
+    ctx.fillText(t.sealMainText, 0, -9);
+    ctx.font = '700 11px system-ui, -apple-system, sans-serif';
+    ctx.fillText('SHA-256 ✓', 0, 14);
+    ctx.restore();
+    ctx.textBaseline = 'alphabetic';
+
     let y = 76;
     ctx.textAlign = 'center';
     ctx.fillStyle = '#2f5244';
@@ -994,16 +1138,41 @@
 
     y += 46;
     ctx.fillStyle = '#24231f';
-    ctx.font = '800 32px system-ui, -apple-system, sans-serif';
-    const headline = match.finishReason === 'peer_timeout'
-      ? t.proofTimeoutTitle
-      : t.proofWinnerTitle.replace('{name}', match.winner === 'host' ? hName : gName);
+    ctx.font = '800 30px system-ui, -apple-system, sans-serif';
+    let headline = '';
+    if (match.finishReason === 'peer_timeout') headline = t.proofTimeoutTitle;
+    else if (match.finishReason === 'mutual_forfeit') headline = t.proofMutualForfeitTitle;
+    else if (match.finishReason === 'reveal_timeout') headline = t.revealTimeoutErr;
+    else if (match.finishReason === 'tamper_abort') headline = t.tamperDetected;
+    else if (match.winner) headline = t.proofWinnerTitle.replace('{name}', match.winner === 'host' ? hName : gName);
+    else headline = t.proofOfficialBadge;
     ctx.fillText(headline, W / 2, y);
 
     y += 46;
     ctx.fillStyle = '#2f5244';
     ctx.font = '800 36px system-ui, -apple-system, sans-serif';
     ctx.fillText(`${hName}  ${match.hostWins} : ${match.guestWins}  ${gName}`, W / 2, y);
+
+    if (flavor) {
+      y += 30;
+      ctx.fillStyle = '#9a5b13';
+      ctx.font = '700 19px system-ui, -apple-system, sans-serif';
+      ctx.fillText(flavor, W / 2, y);
+    }
+
+    if (hasStakesBanner) {
+      y += 18;
+      ctx.fillStyle = '#eef5f1';
+      ctx.strokeStyle = '#c3dfd0';
+      ctx.lineWidth = 1.5;
+      ctx.fillRect(56, y, W - 112, 46);
+      ctx.strokeRect(56, y, W - 112, 46);
+      ctx.fillStyle = '#1f4536';
+      ctx.font = '700 21px system-ui, -apple-system, sans-serif';
+      const sTxt = match.contract.stakes.length > 32 ? match.contract.stakes.slice(0, 31) + '…' : match.contract.stakes;
+      ctx.fillText(`⚖️ ${sTxt}`, W / 2, y + 30);
+      y += 46;
+    }
 
     y += 32;
     ctx.fillStyle = '#6c665c';
@@ -1044,12 +1213,36 @@
         ctx.fillText(`${resTxt}  ✓`, W - 56, y);
         y += 30;
       }
+      if (omittedCount > 0) {
+        ctx.textAlign = 'center';
+        ctx.fillStyle = '#6c665c';
+        ctx.font = '500 16px system-ui, -apple-system, sans-serif';
+        ctx.fillText(`… (+${omittedCount})`, W / 2, y);
+      }
     }
 
-    ctx.textAlign = 'center';
+    // Mini QR code in bottom-right corner so bystanders can scan & start their own match
+    if (typeof QrEncode === 'function') {
+      const grid = QrEncode(PUBLIC_URL, 'raw', { border: 1, scale: 1 });
+      const qrPx = 74;
+      const cell = qrPx / grid.length;
+      const qx = W - 52 - qrPx;
+      const qy = H - 44 - qrPx;
+      ctx.fillStyle = '#ffffff';
+      ctx.fillRect(qx - 4, qy - 4, qrPx + 8, qrPx + 8);
+      ctx.fillStyle = '#1f2b26';
+      grid.forEach((row, ry) => row.forEach((bit, rx) => {
+        if (bit) ctx.fillRect(qx + rx * cell, qy + ry * cell, Math.ceil(cell), Math.ceil(cell));
+      }));
+    }
+
+    ctx.textAlign = 'left';
     ctx.fillStyle = '#23684a';
     ctx.font = '600 17px system-ui, -apple-system, sans-serif';
-    ctx.fillText(`🔒 ${t.verifiedAllCount.replaceAll('{n}', String(match.history.length))} · peterkuo.github.io/rock-paper-scissors/`, W / 2, H - 46);
+    ctx.fillText(`🔒 ${t.verifiedAllCount.replaceAll('{n}', String(match.history.length))}`, 56, H - 72);
+    ctx.fillStyle = '#6c665c';
+    ctx.font = '500 15px system-ui, -apple-system, sans-serif';
+    ctx.fillText('peterkuo.github.io/rock-paper-scissors/', 56, H - 48);
 
     canvas.toBlob(blob => {
       if (!blob) return;
@@ -1318,7 +1511,7 @@
     el('createRoomBtn').disabled = true;
     el('createdRoomCode').textContent = code;
     el('createdRoomBox').hidden = false;
-    renderQrInto(el('roomQrBox'), buildRoomInviteUrl(code));
+    renderQrInto(el('roomQrBox'), buildRoomInviteUrl(code, true));
 
     pvpSession = PVP.createRoom('rps', code, {
       onSignalingChange(alive) {
@@ -1481,6 +1674,8 @@
   el('tabJoin').onclick = () => setLobbyTab('join');
   el('tabLocal').onclick = () => setLobbyTab('local');
   el('tabSolo').onclick = () => setLobbyTab('solo');
+  el('presetQuickBtn').onclick = () => setFormalMode(false);
+  el('presetFormalBtn').onclick = () => setFormalMode(true);
 
   el('nicknameInput').oninput = () => {
     try { localStorage.setItem(NAME_KEY, el('nicknameInput').value.trim().slice(0, 24)); } catch {}
@@ -1499,7 +1694,7 @@
   el('cancelRoomBtn').onclick = () => { teardownSession(); el('lobbyStatus').textContent = ''; };
   el('copyInviteBtn').onclick = () => {
     if (!roomCode) return;
-    copyText(buildRoomInviteUrl(roomCode), T().copiedInvite.replace('{code}', roomCode), el('copyInviteBtn'));
+    copyText(buildInviteShareMessage(roomCode), T().copiedInvite.replace('{code}', roomCode), el('copyInviteBtn'));
   };
   el('joinRoomBtn').onclick = () => startOnlineGuest(el('joinCodeInput').value);
 
@@ -1548,14 +1743,29 @@
 
   for (const btn of document.querySelectorAll('.move-btn')) {
     btn.onclick = () => {
-      if (!roundState || roundState.myLocked || roundState.settled || disconnectKind) return;
-      roundState.myDraft = btn.dataset.move;
+      if (!roundState || roundState.myLocked || roundState.settled || disconnectKind || forfeitPending) return;
+      const m = btn.dataset.move;
+      if (roundState.myDraft === m) {
+        lockMyMove(m, false);
+        return;
+      }
+      roundState.myDraft = m;
       renderStage();
     };
   }
   el('lockMoveBtn').onclick = () => {
     if (roundState && roundState.myDraft) lockMyMove(roundState.myDraft, false);
   };
+  document.addEventListener('keydown', ev => {
+    if (el('viewArena').hidden || el('movePicker').hidden || document.querySelector('dialog[open]')) return;
+    const tag = ev.target && ev.target.tagName;
+    if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
+    if (!roundState || roundState.myLocked || roundState.settled || disconnectKind || forfeitPending) return;
+    if (ev.key === '1') { roundState.myDraft = 'scissors'; renderStage(); }
+    else if (ev.key === '2') { roundState.myDraft = 'rock'; renderStage(); }
+    else if (ev.key === '3') { roundState.myDraft = 'paper'; renderStage(); }
+    else if (ev.key === 'Enter' && roundState.myDraft) { ev.preventDefault(); lockMyMove(roundState.myDraft, false); }
+  });
   el('localPassReadyBtn').onclick = () => {
     el('localPassOverlay').hidden = true;
     el('movePicker').hidden = false;
@@ -1706,14 +1916,26 @@
   translate();
   showView('viewLobby');
 
-  // Auto-join from ?room=XXXX
-  const urlRoom = new URLSearchParams(location.search).get('room') || new URLSearchParams(location.hash.replace(/^#/, '')).get('room');
+  // Auto-join from ?room=XXXX (with optional #h=host&s=stakes preview)
+  const searchP = new URLSearchParams(location.search);
+  const hashP = new URLSearchParams(location.hash.replace(/^#/, ''));
+  const urlRoom = searchP.get('room') || hashP.get('room');
+  const previewHost = (hashP.get('h') || '').trim().slice(0, 24);
+  const previewStakes = (hashP.get('s') || '').trim().slice(0, 160);
   if (urlRoom && PVP) {
     const clean = PVP.sanitizeRoomCode(urlRoom);
     if (clean.length >= 4) {
+      if (previewHost || previewStakes) {
+        const parts = [];
+        if (previewHost) parts.push(T().joinPreviewHost.replace('{host}', previewHost));
+        if (previewStakes) parts.push(previewStakes);
+        el('joinPreviewBanner').textContent = '⚔️ ' + parts.join('｜');
+        el('joinPreviewBanner').hidden = false;
+      }
       if (location.protocol !== 'file:') {
         const cleanUrl = new URL(location.href);
         cleanUrl.searchParams.delete('room');
+        cleanUrl.hash = '';
         history.replaceState(null, '', cleanUrl.pathname + cleanUrl.search);
       }
       setLobbyTab('join');
