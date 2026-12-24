@@ -5,8 +5,8 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="author" content="TaiOne">
   <meta name="theme-color" content="#f5f3ec">
-  <meta name="description" content="rock-paper-scissors — a simple offline counter for phones, tablets and desktops.">
-  <title>rock-paper-scissors</title>
+  <meta name="description" content="Rock Paper Scissors — fair SHA-256 commit-reveal online P2P duel with QR rooms, contracts, handicaps, local 2P, and solo practice.">
+  <title>Rock Paper Scissors</title>
   <!-- web:head -->
   <link rel="manifest" href="./manifest.webmanifest">
   <link rel="icon" href="./icons/app-192.png">
@@ -14,6 +14,9 @@
   <link rel="stylesheet" href="./style.css">
   <script defer src="./version.js"></script>
   <script defer src="./locales.js"></script>
+  <script defer src="./engine.js"></script>
+  <script defer src="./qr.js"></script>
+  <script defer src="./pvp.js"></script>
   <script defer src="./app.js"></script>
   <script defer src="./site.js"></script>
   <script defer src="./download.js"></script>
@@ -21,25 +24,313 @@
   <!-- /web:head -->
 </head>
 <body>
-  <main>
-    <header>
-      <strong dir="ltr">rock-paper-scissors</strong>
-      <small id="version" dir="ltr"></small>
-      <select id="language" aria-label="Language"></select>
-      <button id="help" aria-label="Help" aria-haspopup="dialog">?</button>
+  <main class="app">
+    <header class="topbar">
+      <div class="brand">
+        <strong data-text="appTitle">Rock Paper Scissors</strong>
+        <span id="modeBadge" class="mode-badge" hidden></span>
+        <small id="version" dir="ltr"></small>
+      </div>
+      <div class="top-controls">
+        <select id="language" aria-label="Language"></select>
+        <button id="help" type="button" aria-label="Help" aria-haspopup="dialog">?</button>
+      </div>
     </header>
-    <output id="value" dir="ltr">0</output>
-    <section dir="ltr">
-      <button id="subtract" aria-label="−1">−</button>
-      <button id="add" aria-label="+1">+</button>
+
+    <!-- 1. Lobby View -->
+    <section id="viewLobby" class="view">
+      <div class="card">
+        <div class="tab-bar" role="tablist">
+          <button id="tabCreate" type="button" class="tab-btn" aria-pressed="true" data-text="tabCreate">Host Online</button>
+          <button id="tabJoin" type="button" class="tab-btn" aria-pressed="false" data-text="tabJoin">Join Room</button>
+          <button id="tabLocal" type="button" class="tab-btn" aria-pressed="false" data-text="tabLocal">Local 2P</button>
+          <button id="tabSolo" type="button" class="tab-btn" aria-pressed="false" data-text="tabSolo">Practice AI</button>
+        </div>
+
+        <label class="field-row" for="nicknameInput">
+          <span data-text="nicknameLabel">Your nickname (optional)</span>
+          <input id="nicknameInput" type="text" maxlength="24" autocomplete="nickname">
+        </label>
+
+        <!-- Join Room Pane -->
+        <div id="paneJoin" class="pane" hidden>
+          <label class="field-row" for="joinCodeInput">
+            <span data-text="roomCodeLabel">Room code</span>
+            <input id="joinCodeInput" type="text" inputmode="numeric" maxlength="6" placeholder="1234" dir="ltr">
+          </label>
+          <button id="joinRoomBtn" type="button" class="btn-primary btn-full" data-text="joinRoomBtn">Join room</button>
+          <p id="joinStatus" class="status-note" role="status"></p>
+        </div>
+
+        <!-- Shared Match Rules / Contract Setup (Create, Local, Solo) -->
+        <div id="contractSetupBox" class="contract-box">
+          <div id="paneLocalName" class="field-row" hidden>
+            <label for="localGuestName" data-text="player2NameLabel">Player 2 nickname (optional)</label>
+            <input id="localGuestName" type="text" maxlength="24">
+          </div>
+
+          <div class="field-grid">
+            <label class="field-col" for="formatSelect">
+              <span data-text="formatLabel">Match format</span>
+              <select id="formatSelect">
+                <option value="casual" data-text="fmtCasual">Single round (free play)</option>
+                <option value="bo1" data-text="fmtBo1">1 round decides</option>
+                <option value="bo3" data-text="fmtBo3">Best of 3 (first to 2)</option>
+                <option value="bo5" data-text="fmtBo5">Best of 5 (first to 3)</option>
+                <option value="custom" data-text="fmtCustom">Custom target wins</option>
+              </select>
+            </label>
+            <label class="field-col" for="timeLimitSelect">
+              <span data-text="timeLimitLabel">Move timer</span>
+              <select id="timeLimitSelect">
+                <option value="0" data-text="timerOff">No limit</option>
+                <option value="10" data-text="timer10">10 seconds</option>
+                <option value="15" data-text="timer15">15 seconds</option>
+                <option value="20" data-text="timer20">20 seconds</option>
+              </select>
+            </label>
+          </div>
+          <p id="timerRuleNote" class="hint-text" hidden data-text="timerRuleNote">If time runs out, the system picks a random move automatically.</p>
+
+          <div id="customTargetRow" class="field-row" hidden>
+            <label for="customTargetInput" data-text="customTargetLabel">Wins needed</label>
+            <input id="customTargetInput" type="number" min="1" max="99" value="3" dir="ltr">
+          </div>
+
+          <details id="handicapDetails" class="handicap-box">
+            <summary data-text="handicapSummary">Handicap rules (optional)</summary>
+            <div class="handicap-inner">
+              <div id="asymTargetWrap" class="field-grid">
+                <label class="field-col" for="hostTargetInput">
+                  <span data-text="hostTargetLabel">Host needs wins</span>
+                  <input id="hostTargetInput" type="number" min="1" max="99" value="2" dir="ltr">
+                </label>
+                <label class="field-col" for="guestTargetInput">
+                  <span data-text="guestTargetLabel">Challenger needs wins</span>
+                  <input id="guestTargetInput" type="number" min="1" max="99" value="2" dir="ltr">
+                </label>
+              </div>
+              <label class="field-col" for="drawRuleSelect">
+                <span data-text="drawRuleLabel">On a tie (same move)</span>
+                <select id="drawRuleSelect">
+                  <option value="replay" data-text="drawReplay">Replay round (default)</option>
+                  <option value="host" data-text="drawHostWins">Tie counts as Host win</option>
+                  <option value="guest" data-text="drawGuestWins">Tie counts as Challenger win</option>
+                </select>
+              </label>
+            </div>
+          </details>
+
+          <label class="field-col" for="stakesInput">
+            <span data-text="stakesLabel">Agreement / stakes (optional)</span>
+            <input id="stakesInput" type="text" maxlength="160">
+          </label>
+          <div class="chip-row" id="stakeChips">
+            <button type="button" class="chip-btn" data-stake-key="stakePreset1" data-text="stakePreset1">Loser buys drinks</button>
+            <button type="button" class="chip-btn" data-stake-key="stakePreset2" data-text="stakePreset2">Winner picks dinner</button>
+            <button type="button" class="chip-btn" data-stake-key="stakePreset3" data-text="stakePreset3">Loser does dishes</button>
+          </div>
+        </div>
+
+        <!-- Create Room Pane -->
+        <div id="paneCreate" class="pane">
+          <button id="createRoomBtn" type="button" class="btn-primary btn-full" data-text="createRoomBtn">Create room &amp; QR code</button>
+          <div id="createdRoomBox" class="created-box" hidden>
+            <div class="room-code-bar">
+              <span data-text="roomCodeLabel">Room code</span>
+              <strong id="createdRoomCode" dir="ltr">----</strong>
+            </div>
+            <div id="roomQrBox" class="qr-box"></div>
+            <p class="hint-text" data-text="qrScanHint">Scan with a phone camera to join directly.</p>
+            <div class="btn-row">
+              <button id="copyInviteBtn" type="button" class="btn-secondary" data-text="copyInviteBtn">Copy invite link</button>
+              <button id="cancelRoomBtn" type="button" class="btn-ghost" data-text="cancelRoomBtn">Cancel</button>
+            </div>
+          </div>
+          <p id="lobbyStatus" class="status-note" role="status"></p>
+        </div>
+
+        <!-- Local 2P Pane -->
+        <div id="paneLocal" class="pane" hidden>
+          <p class="hint-text" data-text="localIntro">Take turns picking privately on the same device with a hand-off shield.</p>
+          <button id="startLocalBtn" type="button" class="btn-primary btn-full" data-text="startLocalBtn">Start local 2P match</button>
+        </div>
+
+        <!-- Solo Practice Pane -->
+        <div id="paneSolo" class="pane" hidden>
+          <p class="hint-text" data-text="soloIntro">Try the commit-reveal lock flow, handicaps, and settlement card against a fair random AI — works completely offline.</p>
+          <button id="startSoloBtn" type="button" class="btn-primary btn-full" data-text="startSoloBtn">Start practice match</button>
+        </div>
+      </div>
+
+      <div class="trust-pill">
+        <span>🔒</span>
+        <span data-text="trustSummary">Commit-Reveal SHA-256: moves are hashed &amp; locked before either side reveals, preventing late throws or tampering.</span>
+      </div>
     </section>
-    <button id="reset" data-text="clear">Clear</button>
+
+    <!-- 2. Agreement Confirmation View (Online Contract) -->
+    <section id="viewAgree" class="view" hidden>
+      <div class="card agree-card">
+        <h2 data-text="agreeTitle">Match Agreement</h2>
+        <p id="agreeSubtitle" class="hint-text"></p>
+        <label id="agreeGuestNameRow" class="field-row" for="agreeGuestNameInput" hidden>
+          <span data-text="nicknameLabel">Your nickname (optional)</span>
+          <input id="agreeGuestNameInput" type="text" maxlength="24" autocomplete="nickname">
+        </label>
+        <dl id="agreeTermsList" class="terms-list"></dl>
+        <div class="agree-fp">
+          <span data-text="contractHashLabel">Agreement ID</span>
+          <code id="agreeFingerprint" dir="ltr"></code>
+        </div>
+        <div id="agreeGuestActions" class="btn-row">
+          <button id="agreeAcceptBtn" type="button" class="btn-primary" data-text="agreeAcceptBtn">Agree &amp; Start</button>
+          <button id="agreeDeclineBtn" type="button" class="btn-ghost" data-text="agreeDeclineBtn">Leave</button>
+        </div>
+        <div id="agreeHostWait" class="pane" hidden>
+          <p id="agreeHostWaitText" class="status-note"></p>
+          <button id="agreeHostCancelBtn" type="button" class="btn-ghost" data-text="cancelRoomBtn">Cancel</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- 3. Arena View -->
+    <section id="viewArena" class="view" hidden>
+      <div class="card scoreboard-card">
+        <div class="score-row">
+          <div class="score-side">
+            <span id="scoreHostName" class="score-name"></span>
+            <strong id="scoreHostNum" class="score-num" dir="ltr">0</strong>
+          </div>
+          <div class="score-mid">
+            <span id="scoreTargetText" class="score-target"></span>
+            <span id="connBadge" class="conn-badge" hidden></span>
+          </div>
+          <div class="score-side is-right">
+            <span id="scoreGuestName" class="score-name"></span>
+            <strong id="scoreGuestNum" class="score-num" dir="ltr">0</strong>
+          </div>
+        </div>
+        <details id="arenaContractDetails" class="arena-contract" hidden>
+          <summary data-text="viewContractSummary">View locked agreement</summary>
+          <div id="arenaContractBody" class="arena-contract-body"></div>
+        </details>
+      </div>
+
+      <!-- Fair Disconnect / Reconnect Banner -->
+      <div id="disconnectBanner" class="disconnect-banner" hidden>
+        <p id="disconnectText"></p>
+        <div id="disconnectActions" class="btn-row" hidden>
+          <button id="waitMoreBtn" type="button" class="btn-secondary" data-text="waitMoreBtn">Keep waiting</button>
+          <button id="endTimeoutBtn" type="button" class="btn-primary" data-text="endTimeoutBtn">End &amp; save current score</button>
+        </div>
+      </div>
+
+      <!-- Battle Stage -->
+      <div class="card stage-card">
+        <div class="fighter-slot" id="oppSlot">
+          <div class="fighter-head">
+            <span id="oppSlotName" class="fighter-name"></span>
+            <span id="oppSlotStatus" class="fighter-status"></span>
+          </div>
+          <div id="oppHand" class="hand-orb">🤔</div>
+          <code id="oppCommitTag" class="commit-tag" dir="ltr" hidden></code>
+        </div>
+
+        <div class="stage-center" id="stageCenter">
+          <div id="roundBadge" class="round-badge"></div>
+          <div id="timerPill" class="timer-pill" hidden dir="ltr"></div>
+          <div id="roundBanner" class="round-banner">VS</div>
+          <button id="verifyBadge" type="button" class="verify-badge" hidden></button>
+          <div id="verifyDetail" class="verify-detail" hidden dir="ltr"></div>
+          <button id="tamperEndBtn" type="button" class="btn-danger-ghost" hidden data-text="tamperEndBtn">End &amp; record anomaly</button>
+        </div>
+
+        <div class="fighter-slot" id="selfSlot">
+          <div class="fighter-head">
+            <span id="selfSlotName" class="fighter-name"></span>
+            <span id="selfSlotStatus" class="fighter-status"></span>
+          </div>
+          <div id="selfHand" class="hand-orb">❔</div>
+          <code id="selfCommitTag" class="commit-tag" dir="ltr" hidden></code>
+        </div>
+
+        <!-- Local 2P Hand-off Shield -->
+        <div id="localPassOverlay" class="pass-overlay" hidden>
+          <p id="localPassText"></p>
+          <button id="localPassReadyBtn" type="button" class="btn-primary" data-text="localPassReadyBtn">I’m ready</button>
+        </div>
+      </div>
+
+      <!-- Move Picker -->
+      <div id="movePicker" class="picker-wrap">
+        <div class="move-grid">
+          <button type="button" class="move-btn" data-move="scissors" aria-pressed="false">
+            <span class="move-emoji">✌️</span>
+            <span class="move-label" data-text="moveScissors">Scissors</span>
+          </button>
+          <button type="button" class="move-btn" data-move="rock" aria-pressed="false">
+            <span class="move-emoji">✊</span>
+            <span class="move-label" data-text="moveRock">Rock</span>
+          </button>
+          <button type="button" class="move-btn" data-move="paper" aria-pressed="false">
+            <span class="move-emoji">🖐️</span>
+            <span class="move-label" data-text="movePaper">Paper</span>
+          </button>
+        </div>
+        <button id="lockMoveBtn" type="button" class="btn-primary btn-full lock-btn" disabled data-text="lockMoveBtn">🔒 Lock in move</button>
+      </div>
+
+      <!-- Casual Mode Next-Round Bar -->
+      <div id="casualNextBar" class="card casual-bar" hidden>
+        <p id="casualNextPrompt" class="hint-text"></p>
+        <div class="btn-row">
+          <button id="nextRoundBtn" type="button" class="btn-primary" data-text="nextRoundBtn">Play another round</button>
+          <button id="backLobbyCasualBtn" type="button" class="btn-ghost" data-text="backLobbyBtn">Back to lobby</button>
+        </div>
+      </div>
+
+      <!-- Round History & Utility Row -->
+      <div id="roundHistory" class="history-strip" hidden></div>
+      <div class="arena-footer">
+        <button id="forfeitBtn" type="button" class="btn-danger-ghost" hidden data-text="forfeitBtn">Forfeit</button>
+        <button id="copySpectateBtn" type="button" class="btn-ghost" hidden data-text="copySpectateBtn">Copy spectate link</button>
+        <button id="leaveArenaBtn" type="button" class="btn-ghost" data-text="leaveRoomBtn">Leave</button>
+      </div>
+    </section>
+
+    <!-- 4. Settlement / Proof Card View -->
+    <section id="viewProof" class="view" hidden>
+      <div class="card proof-card" id="proofCard">
+        <div class="proof-header">
+          <span id="proofBadge" class="proof-badge"></span>
+          <h2 id="proofHeadline"></h2>
+          <div id="proofScoreLine" class="proof-score" dir="ltr"></div>
+          <p id="proofMetaLine" class="hint-text"></p>
+        </div>
+        <dl id="proofTermsList" class="terms-list"></dl>
+        <div id="proofRoundsBox" class="proof-rounds"></div>
+        <div class="proof-verify-foot" id="proofVerifyFoot"></div>
+      </div>
+      <div class="btn-row proof-actions">
+        <button id="downloadProofBtn" type="button" class="btn-primary" data-text="downloadProofBtn">Save proof image (PNG)</button>
+        <button id="copyProofBtn" type="button" class="btn-secondary" data-text="copyProofBtn">Copy result text</button>
+      </div>
+      <p id="rematchNotice" class="status-note" hidden></p>
+      <div class="btn-row proof-actions">
+        <button id="rematchProofBtn" type="button" class="btn-secondary" data-text="rematchBtn">Rematch</button>
+        <button id="proofBackLobbyBtn" type="button" class="btn-ghost" data-text="backLobbyBtn">Back to lobby</button>
+      </div>
+    </section>
   </main>
+
+  <!-- Help & Install Dialog (webapp-kit standard) -->
   <dialog aria-labelledby="guide">
     <form method="dialog">
       <h2 id="guide" data-text="help">Help</h2>
       <button id="close" aria-label="Close">×</button>
     </form>
+    <p data-text="helpIntro"></p>
     <!-- web:install -->
     <button id="update" type="button" data-text="checkUpdate" hidden>Check for updates and install</button>
     <p data-text="browserUpdates"></p>
@@ -66,5 +357,7 @@
       <a href="./LICENSE" dir="ltr">© 2026 TaiOne · MIT License</a>
     </footer>
   </dialog>
+
+  <div id="appToast" class="app-toast" popover="manual" role="status" aria-live="polite" hidden></div>
 </body>
 </html>

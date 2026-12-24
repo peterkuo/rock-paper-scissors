@@ -1,45 +1,1724 @@
 'use strict';
 
-const el = id => document.getElementById(id);
-const storageKey = 'rock-paper-scissors.language';
-const language = el('language');
-const dialog = document.querySelector('dialog');
-let choice = matchLanguage(new URLSearchParams(location.search).get('lang'));
-try { choice ||= matchLanguage(localStorage.getItem(storageKey)); } catch {}
-el('version').textContent = RELEASE;
-language.add(new Option('', 'auto'));
-for (const [code, text] of Object.entries(messages)) language.add(new Option(text.name,code));
+(() => {
+  const E = RPSEngine;
+  const PVP = typeof RPSP2P !== 'undefined' ? RPSP2P : null;
+  const PUBLIC_URL = 'https://peterkuo.github.io/rock-paper-scissors/';
+  const LANG_KEY = 'rps_lang';
+  const NAME_KEY = 'rps_nickname';
+  const EMOJI = { rock: '✊', paper: '🖐️', scissors: '✌️' };
+  const SVG_NS = 'http://www.w3.org/2000/svg';
+  const el = id => document.getElementById(id);
 
-function translate() {
-  const code = choice || detectLanguage(navigator.languages, navigator.language);
-  const t = messages[code];
-  document.documentElement.lang = code;
-  document.documentElement.dir = code === 'ar' ? 'rtl' : 'ltr';
-  language.options[0].textContent = t.auto;
-  language.value = choice || 'auto';
-  for (const id of ['language','help','close']) el(id).setAttribute('aria-label',t[id]);
-  for (const node of document.querySelectorAll('[data-text]')) node.textContent = t[node.dataset.text];
-}
-language.onchange = () => {
-  choice = matchLanguage(language.value);
+  // --- Language ---
+  let langChoice = null;
   try {
-    if (choice) localStorage.setItem(storageKey, choice);
-    else localStorage.removeItem(storageKey);
+    const qLang = new URLSearchParams(location.search).get('lang');
+    langChoice = matchLanguage(qLang) || matchLanguage(localStorage.getItem(LANG_KEY)) || null;
   } catch {}
-  if (location.protocol !== 'file:') {
-    const url = new URL(location.href);
-    url.searchParams.delete('lang');
-    history.replaceState(null,'',url);
-  }
-  translate();
-};
-window.addEventListener('languagechange',()=>{ if (!choice) translate(); });
-el('help').onclick = () => dialog.showModal();
-translate();
+  const currentLang = () => langChoice || detectLanguage(navigator.languages, navigator.language);
+  const T = () => messages[currentLang()] || messages.en;
 
-// Replace this demo with the actual tool.
-let count = 0;
-const show = n => { count = n; el('value').textContent = String(n); };
-el('add').onclick = () => show(count + 1);
-el('subtract').onclick = () => show(count - 1);
-el('reset').onclick = () => show(0);
+  // --- App State ---
+  let activeTab = 'create'; // 'create' | 'join' | 'local' | 'solo'
+  let sessionMode = 'lobby'; // 'lobby' | 'online' | 'local' | 'solo'
+  let myRole = 'host'; // 'host' | 'guest'
+  let roomCode = '';
+  let pvpSession = null;
+  let pvpConnected = false;
+  let isSpectator = false;
+  let spectatorCount = 0;
+  let signalingAlive = false;
+  let match = null;
+  let pendingContract = E.defaultContract();
+  let pendingNames = { hostName: '', guestName: '' };
+
+  let roundState = null;
+  let roundTimer = null;
+  let roundSecondsLeft = 0;
+  let nextRoundTimeout = null;
+  let myReadyNext = false;
+  let oppReadyNext = false;
+  let myRematchReady = false;
+  let oppRematchReady = false;
+  let forfeitPending = false;
+  let hostForfeitedAt = 0;
+
+  // Local 2P state
+  let localTurn = 'host'; // 'host' | 'guest'
+  let localHostPick = null;
+
+  // Disconnect fairness state
+  let peerWaitTimer = null;
+  let peerWaitLeft = 0;
+  let disconnectKind = null; // null | 'self' | 'peer_wait' | 'peer_timeout'
+
+  // --- Toast ---
+  let toastTimer = null;
+  function showToast(msg, anchorEl = null) {
+    const toast = el('appToast');
+    if (!toast || !msg) return;
+    toast.textContent = msg;
+    const trigger = anchorEl || (document.activeElement instanceof HTMLElement && document.activeElement !== document.body ? document.activeElement : null);
+    toast.classList.remove('is-anchored');
+    toast.style.left = '';
+    toast.style.top = '';
+    toast.hidden = false;
+    try {
+      if (typeof toast.showPopover === 'function') {
+        if (toast.matches(':popover-open')) toast.hidePopover();
+        toast.showPopover();
+      }
+    } catch {}
+    if (trigger && typeof trigger.getBoundingClientRect === 'function') {
+      const r = trigger.getBoundingClientRect();
+      if (r.width > 0 && r.height > 0) {
+        toast.classList.add('is-anchored');
+        const tw = toast.offsetWidth || 180;
+        const th = toast.offsetHeight || 36;
+        const m = 12;
+        const cx = Math.max(m + tw / 2, Math.min(window.innerWidth - m - tw / 2, r.left + r.width / 2));
+        const topAbove = r.top - th - 10;
+        const y = topAbove >= m ? topAbove : Math.min(window.innerHeight - th - m, r.bottom + 10);
+        toast.style.left = `${Math.round(cx)}px`;
+        toast.style.top = `${Math.round(y)}px`;
+      }
+    }
+    toast.classList.add('show');
+    if (toastTimer) clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => {
+      toast.classList.remove('show');
+      setTimeout(() => {
+        try { if (typeof toast.hidePopover === 'function' && toast.matches(':popover-open')) toast.hidePopover(); } catch {}
+        toast.hidden = true;
+      }, 200);
+    }, 2400);
+  }
+
+  async function copyText(text, okMsg, anchorEl = null) {
+    let ok = false;
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      try { await navigator.clipboard.writeText(text); ok = true; } catch {}
+    }
+    if (!ok) {
+      try {
+        const ta = document.createElement('textarea');
+        ta.value = text;
+        ta.setAttribute('readonly', '');
+        ta.style.cssText = 'position:fixed;top:-9999px;left:-9999px;opacity:0;';
+        document.body.appendChild(ta);
+        ta.focus({ preventScroll: true });
+        ta.select();
+        ok = document.execCommand('copy');
+        ta.remove();
+      } catch {}
+    }
+    if (ok) showToast(okMsg, anchorEl);
+    else window.prompt(okMsg, text);
+  }
+
+  // --- Helpers ---
+  function getNickname(fallback) {
+    const raw = (el('nicknameInput')?.value || '').trim().slice(0, 24);
+    return raw || fallback;
+  }
+
+  function displayHostName() {
+    if (match && match.hostName) return match.hostName;
+    if (sessionMode === 'solo') return getNickname(T().defaultYou);
+    return T().defaultHost;
+  }
+
+  function displayGuestName() {
+    if (match && match.guestName) return match.guestName;
+    if (sessionMode === 'solo') return T().defaultAi;
+    if (sessionMode === 'local') return T().defaultPlayer2;
+    return T().defaultGuest;
+  }
+
+  function moveLabel(m) {
+    const t = T();
+    if (m === 'rock') return t.moveRock;
+    if (m === 'paper') return t.movePaper;
+    if (m === 'scissors') return t.moveScissors;
+    return '?';
+  }
+
+  function formatContractSummaryRows(contract, hName, gName) {
+    const t = T();
+    const rows = [];
+    rows.push([t.playersLabel, `${hName} vs ${gName}`]);
+    if (contract.mode === 'casual') {
+      rows.push([t.formatLabel, t.fmtCasual]);
+    } else if (contract.hostTarget === contract.guestTarget) {
+      rows.push([t.formatLabel, t.firstToN.replace('{n}', String(contract.hostTarget))]);
+    } else {
+      rows.push([
+        t.formatLabel,
+        t.asymTargetSummary
+          .replace('{host}', hName).replace('{hn}', String(contract.hostTarget))
+          .replace('{guest}', gName).replace('{gn}', String(contract.guestTarget))
+      ]);
+    }
+    if (contract.drawRule === 'host') {
+      rows.push([t.drawRuleLabel, t.drawWinnerRule.replace('{name}', hName)]);
+    } else if (contract.drawRule === 'guest') {
+      rows.push([t.drawRuleLabel, t.drawWinnerRule.replace('{name}', gName)]);
+    } else {
+      rows.push([t.drawRuleLabel, t.drawReplay]);
+    }
+    if (contract.timeLimit > 0) {
+      rows.push([t.timeLimitLabel, t.timerRuleFull.replace('{sec}', String(contract.timeLimit))]);
+    } else {
+      rows.push([t.timeLimitLabel, t.timerOff]);
+    }
+    if (contract.stakes) {
+      rows.push([t.stakesLabel, contract.stakes]);
+    }
+    return rows;
+  }
+
+  function renderTermsList(container, rows) {
+    container.innerHTML = '';
+    for (const [k, v] of rows) {
+      const div = document.createElement('div');
+      div.className = 'terms-row';
+      const dt = document.createElement('dt');
+      dt.textContent = k;
+      const dd = document.createElement('dd');
+      dd.textContent = v;
+      div.append(dt, dd);
+      container.appendChild(div);
+    }
+  }
+
+  function buildRoomInviteUrl(code) {
+    if (location.protocol === 'http:' || location.protocol === 'https:') {
+      return `${location.origin}${location.pathname}?room=${code}`;
+    }
+    return `${PUBLIC_URL}?room=${code}`;
+  }
+
+  function renderQrInto(container, url) {
+    container.innerHTML = '';
+    if (typeof QrEncode !== 'function') return;
+    const grid = QrEncode(url, 'raw', { border: 3, scale: 1 });
+    let path = '';
+    grid.forEach((row, y) => row.forEach((bit, x) => { if (bit) path += `M${x} ${y}h1v1h-1z`; }));
+    const svg = document.createElementNS(SVG_NS, 'svg');
+    svg.setAttribute('viewBox', `0 0 ${grid.length} ${grid.length}`);
+    svg.setAttribute('shape-rendering', 'crispEdges');
+    const p = document.createElementNS(SVG_NS, 'path');
+    p.setAttribute('fill', '#1f2b26');
+    p.setAttribute('d', path);
+    svg.appendChild(p);
+    container.appendChild(svg);
+  }
+
+  // --- View Switching ---
+  function showView(viewId) {
+    for (const id of ['viewLobby', 'viewAgree', 'viewArena', 'viewProof']) {
+      el(id).hidden = id !== viewId;
+    }
+    const badge = el('modeBadge');
+    const t = T();
+    if (viewId === 'viewLobby') {
+      badge.hidden = true;
+    } else {
+      badge.hidden = false;
+      if (sessionMode === 'online') {
+        let txt = t.badgeOnline.replace('{code}', roomCode);
+        if (isSpectator) txt += ' · ' + t.badgeSpectator;
+        else if (spectatorCount > 0) txt += ' · ' + t.spectatorCount.replace('{n}', String(spectatorCount));
+        badge.textContent = txt;
+      } else if (sessionMode === 'local') badge.textContent = t.tabLocal;
+      else badge.textContent = t.tabSolo;
+    }
+  }
+
+  function readContractFromForm() {
+    const fmt = el('formatSelect').value;
+    const mode = fmt === 'casual' ? 'casual' : 'match';
+    const baseTarget = fmt === 'bo1' ? 1 : (fmt === 'bo3' ? 2 : (fmt === 'bo5' ? 3 : Number(el('customTargetInput').value) || 3));
+    const hostTarget = mode === 'match' ? (Number(el('hostTargetInput').value) || baseTarget) : baseTarget;
+    const guestTarget = mode === 'match' ? (Number(el('guestTargetInput').value) || baseTarget) : baseTarget;
+    return E.normalizeContract({
+      mode,
+      hostTarget,
+      guestTarget,
+      drawRule: el('drawRuleSelect').value,
+      timeLimit: Number(el('timeLimitSelect').value) || 0,
+      stakes: el('stakesInput').value
+    });
+  }
+
+  function syncFormVisibility(syncTargets = true) {
+    const fmt = el('formatSelect').value;
+    el('customTargetRow').hidden = fmt !== 'custom';
+    const base = fmt === 'bo1' ? 1 : (fmt === 'bo3' ? 2 : (fmt === 'bo5' ? 3 : Number(el('customTargetInput').value) || 3));
+    el('asymTargetWrap').hidden = fmt === 'casual';
+    if (syncTargets) {
+      el('hostTargetInput').value = String(base);
+      el('guestTargetInput').value = String(base);
+    }
+    el('timerRuleNote').hidden = Number(el('timeLimitSelect').value) === 0;
+  }
+
+  function setLobbyTab(tab) {
+    activeTab = tab;
+    for (const [id, key] of [['tabCreate', 'create'], ['tabJoin', 'join'], ['tabLocal', 'local'], ['tabSolo', 'solo']]) {
+      el(id).setAttribute('aria-pressed', tab === key ? 'true' : 'false');
+    }
+    el('paneJoin').hidden = tab !== 'join';
+    el('contractSetupBox').hidden = tab === 'join';
+    el('paneLocalName').hidden = tab !== 'local';
+    el('paneCreate').hidden = tab !== 'create';
+    el('paneLocal').hidden = tab !== 'local';
+    el('paneSolo').hidden = tab !== 'solo';
+  }
+
+  // --- Timers & Cleanup ---
+  let soloAiLockTimer = null;
+  let soloRevealTimer = null;
+  let revealTimer = null;
+  function clearRoundTimers() {
+    if (roundTimer) { clearInterval(roundTimer); roundTimer = null; }
+    if (nextRoundTimeout) { clearTimeout(nextRoundTimeout); nextRoundTimeout = null; }
+    if (soloAiLockTimer) { clearTimeout(soloAiLockTimer); soloAiLockTimer = null; }
+    if (soloRevealTimer) { clearTimeout(soloRevealTimer); soloRevealTimer = null; }
+    if (revealTimer) { clearTimeout(revealTimer); revealTimer = null; }
+  }
+
+  function clearPeerWaitTimer() {
+    if (peerWaitTimer) { clearInterval(peerWaitTimer); peerWaitTimer = null; }
+    peerWaitLeft = 0;
+  }
+
+  function teardownSession() {
+    clearRoundTimers();
+    clearPeerWaitTimer();
+    if (pvpSession) { pvpSession.close(); pvpSession = null; }
+    pvpConnected = false;
+    isSpectator = false;
+    spectatorCount = 0;
+    signalingAlive = false;
+    disconnectKind = null;
+    myReadyNext = false;
+    oppReadyNext = false;
+    myRematchReady = false;
+    oppRematchReady = false;
+    forfeitPending = false;
+    hostForfeitedAt = 0;
+    el('disconnectBanner').hidden = true;
+    el('createdRoomBox').hidden = true;
+    el('createRoomBtn').disabled = false;
+    el('joinRoomBtn').disabled = false;
+    el('agreeAcceptBtn').disabled = false;
+    el('rematchNotice').hidden = true;
+    el('tamperEndBtn').hidden = true;
+    sessionMode = 'lobby';
+    roomCode = '';
+    match = null;
+    roundState = null;
+  }
+
+  // --- Fair Disconnect Banner ---
+  function updateDisconnectBanner() {
+    const banner = el('disconnectBanner');
+    const txt = el('disconnectText');
+    const acts = el('disconnectActions');
+    const t = T();
+    if (sessionMode !== 'online' || !match || match.status !== 'playing' || !disconnectKind) {
+      banner.hidden = true;
+      return;
+    }
+    banner.hidden = false;
+    banner.className = 'disconnect-banner' + (disconnectKind === 'self' ? ' is-self-offline' : '');
+    if (disconnectKind === 'self') {
+      txt.textContent = t.selfOfflineNotice;
+      acts.hidden = true;
+    } else if (disconnectKind === 'spectator_lost') {
+      txt.textContent = t.spectatorDisconnectedNotice;
+      acts.hidden = true;
+    } else if (disconnectKind === 'peer_wait') {
+      txt.textContent = t.peerWaitingNotice.replace('{sec}', String(peerWaitLeft));
+      acts.hidden = true;
+    } else if (disconnectKind === 'peer_timeout') {
+      txt.textContent = t.peerTimeoutNotice
+        .replace('{h}', String(match.hostWins))
+        .replace('{g}', String(match.guestWins));
+      acts.hidden = false;
+    }
+  }
+
+  function evaluateDisconnectState() {
+    if (sessionMode !== 'online' || !match || match.status !== 'playing') return;
+    if (isSpectator) {
+      clearPeerWaitTimer();
+      disconnectKind = pvpConnected ? null : 'spectator_lost';
+      updateDisconnectBanner();
+      updateScoreboard();
+      return;
+    }
+    const selfOffline = !navigator.onLine || (pvpSession && !pvpSession.isSignalingOpen());
+    if (selfOffline) {
+      clearPeerWaitTimer();
+      disconnectKind = 'self';
+      clearRoundTimers();
+      updateDisconnectBanner();
+      updateScoreboard();
+      return;
+    }
+    if (!pvpConnected) {
+      if (disconnectKind !== 'peer_wait' && disconnectKind !== 'peer_timeout') {
+        startPeerWaitCountdown();
+      }
+    }
+  }
+
+  function startPeerWaitCountdown() {
+    clearPeerWaitTimer();
+    clearRoundTimers();
+    disconnectKind = 'peer_wait';
+    peerWaitLeft = 30;
+    updateDisconnectBanner();
+    updateScoreboard();
+    peerWaitTimer = setInterval(() => {
+      if (!navigator.onLine || (pvpSession && !pvpSession.isSignalingOpen())) {
+        evaluateDisconnectState();
+        return;
+      }
+      peerWaitLeft--;
+      if (peerWaitLeft <= 0) {
+        clearPeerWaitTimer();
+        disconnectKind = 'peer_timeout';
+      }
+      updateDisconnectBanner();
+    }, 1000);
+  }
+
+  window.addEventListener('offline', () => {
+    if (sessionMode === 'online' && match && match.status === 'playing') {
+      evaluateDisconnectState();
+    }
+  });
+  window.addEventListener('online', () => {
+    if (sessionMode === 'online' && match && match.status === 'playing') {
+      if (pvpConnected) {
+        disconnectKind = null;
+        clearPeerWaitTimer();
+        updateDisconnectBanner();
+        updateScoreboard();
+      } else {
+        evaluateDisconnectState();
+      }
+    }
+  });
+
+  // --- Arena Rendering ---
+  function updateScoreboard() {
+    if (!match) return;
+    const t = T();
+    const hName = displayHostName();
+    const gName = displayGuestName();
+    el('scoreHostName').textContent = hName;
+    el('scoreGuestName').textContent = gName;
+    if (match.contract.mode === 'match') {
+      el('scoreHostNum').textContent = `${match.hostWins}/${match.contract.hostTarget}`;
+      el('scoreGuestNum').textContent = `${match.guestWins}/${match.contract.guestTarget}`;
+      el('scoreTargetText').textContent = match.contract.hostTarget === match.contract.guestTarget
+        ? t.firstToN.replace('{n}', String(match.contract.hostTarget))
+        : t.handicapTag;
+    } else {
+      el('scoreHostNum').textContent = String(match.hostWins);
+      el('scoreGuestNum').textContent = String(match.guestWins);
+      el('scoreTargetText').textContent = t.fmtCasualShort;
+    }
+
+    const conn = el('connBadge');
+    if (sessionMode === 'online') {
+      conn.hidden = false;
+      conn.className = 'conn-badge' + (pvpConnected ? '' : ' is-warn');
+      conn.textContent = pvpConnected ? t.connOnline : t.connReconnecting;
+    } else {
+      conn.hidden = true;
+    }
+
+    const cDet = el('arenaContractDetails');
+    if (E.requiresAgreement(match.contract)) {
+      cDet.hidden = false;
+      const rows = formatContractSummaryRows(match.contract, hName, gName);
+      el('arenaContractBody').innerHTML = rows.map(([k, v]) => `<div><strong>${escapeHtml(k)}:</strong> ${escapeHtml(v)}</div>`).join('');
+    } else {
+      cDet.hidden = true;
+    }
+
+    el('forfeitBtn').hidden = isSpectator || match.contract.mode !== 'match' || match.status !== 'playing';
+    el('copySpectateBtn').hidden = sessionMode !== 'online' || !roomCode;
+    if (sessionMode === 'online') {
+      const badge = el('modeBadge');
+      let txt = t.badgeOnline.replace('{code}', roomCode);
+      if (isSpectator) txt += ' · ' + t.badgeSpectator;
+      else if (spectatorCount > 0) txt += ' · ' + t.spectatorCount.replace('{n}', String(spectatorCount));
+      badge.textContent = txt;
+    }
+    renderRoundHistory();
+  }
+
+  function escapeHtml(s) {
+    return String(s).replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;');
+  }
+
+  function renderRoundHistory() {
+    const box = el('roundHistory');
+    if (!match || match.history.length === 0) {
+      box.hidden = true;
+      return;
+    }
+    box.hidden = false;
+    box.innerHTML = '';
+    const recent = match.history.slice(-12);
+    for (const h of recent) {
+      const chip = document.createElement('span');
+      const isWin = (myRole === 'host' && h.outcome === 'host') || (myRole === 'guest' && h.outcome === 'guest');
+      const isLose = (myRole === 'host' && h.outcome === 'guest') || (myRole === 'guest' && h.outcome === 'host');
+      chip.className = 'hist-chip' + (isWin ? ' is-win' : (isLose ? ' is-lose' : ''));
+      const leftM = myRole === 'host' ? h.hostMove : h.guestMove;
+      const rightM = myRole === 'host' ? h.guestMove : h.hostMove;
+      chip.textContent = `#${h.round} ${EMOJI[leftM]}×${EMOJI[rightM]}`;
+      box.appendChild(chip);
+    }
+    box.scrollLeft = box.scrollWidth;
+  }
+
+  function startNewRound() {
+    clearRoundTimers();
+    if (!match || match.status !== 'playing') return;
+    myReadyNext = false;
+    oppReadyNext = false;
+    localTurn = 'host';
+    localHostPick = null;
+    roundState = {
+      round: match.round,
+      myDraft: null,
+      myMove: null,
+      myNonce: null,
+      myCommit: null,
+      myAuto: false,
+      myLocked: false,
+      oppCommit: null,
+      oppMove: null,
+      oppNonce: null,
+      oppAuto: false,
+      pendingReveal: null,
+      revealedSent: false,
+      settled: false,
+      tamperError: false,
+      revealTimeout: false
+    };
+    el('casualNextBar').hidden = true;
+    el('localPassOverlay').hidden = true;
+    el('verifyBadge').hidden = true;
+    el('verifyDetail').hidden = true;
+    el('tamperEndBtn').hidden = true;
+    el('timerPill').hidden = true;
+    el('movePicker').hidden = isSpectator;
+    updateScoreboard();
+    renderStage();
+    // In Solo Practice with a move timer, AI locks after a short beat so the player experiences the "opponent locked -> your countdown starts" flow.
+    if (sessionMode === 'solo' && (match.contract.timeLimit || 0) > 0) {
+      const targetRound = roundState.round;
+      soloAiLockTimer = setTimeout(() => {
+        soloAiLockTimer = null;
+        if (!roundState || roundState.round !== targetRound || roundState.settled || roundState.oppCommit) return;
+        const aiMove = E.randomMove();
+        const aiNonce = E.generateNonce();
+        roundState._soloAiMove = aiMove;
+        roundState._soloAiNonce = aiNonce;
+        roundState.oppCommit = E.computeCommit('solo', targetRound, 'guest', aiMove, aiNonce, match.matchId);
+        renderStage();
+        if (!roundState.myLocked) startCountdownAfterLock('self');
+      }, 1100);
+    }
+  }
+
+  function startCountdownAfterLock(waitingSide) {
+    if (roundTimer) { clearInterval(roundTimer); roundTimer = null; }
+    const limit = match?.contract?.timeLimit || 0;
+    const pill = el('timerPill');
+    if (!limit || !match || match.status !== 'playing' || !roundState || roundState.settled || sessionMode === 'local') {
+      pill.hidden = true;
+      return;
+    }
+    if (roundState.myLocked && roundState.oppCommit) {
+      pill.hidden = true;
+      return;
+    }
+    roundSecondsLeft = limit;
+    pill.hidden = false;
+    pill.className = 'timer-pill';
+    pill.textContent = `⏱ ${roundSecondsLeft}s`;
+    roundTimer = setInterval(() => {
+      if (!roundState || roundState.settled || disconnectKind) return;
+      if (roundState.myLocked && roundState.oppCommit) {
+        clearInterval(roundTimer);
+        roundTimer = null;
+        pill.hidden = true;
+        return;
+      }
+      roundSecondsLeft--;
+      pill.textContent = `⏱ ${Math.max(0, roundSecondsLeft)}s`;
+      pill.className = 'timer-pill' + (roundSecondsLeft <= 5 ? ' is-urgent' : '');
+      if (roundSecondsLeft <= 0) {
+        clearInterval(roundTimer);
+        roundTimer = null;
+        if (waitingSide === 'self' && !roundState.myLocked) {
+          lockMyMove(E.randomMove(), true);
+        }
+      }
+    }, 1000);
+  }
+
+  function renderStage() {
+    if (!match || !roundState) return;
+    const t = T();
+    const hName = displayHostName();
+    const gName = displayGuestName();
+    const isLocal = sessionMode === 'local';
+    const selfName = isSpectator ? hName : (isLocal ? (localTurn === 'host' ? hName : gName) : (myRole === 'host' ? hName : gName));
+    const oppName = isSpectator ? gName : (isLocal ? (localTurn === 'host' ? gName : hName) : (myRole === 'host' ? gName : hName));
+
+    el('selfSlotName').textContent = selfName;
+    el('oppSlotName').textContent = oppName;
+    el('roundBadge').textContent = t.roundLabel.replace('{n}', String(roundState.round));
+
+    const selfHand = el('selfHand');
+    const oppHand = el('oppHand');
+    const selfTag = el('selfCommitTag');
+    const oppTag = el('oppCommitTag');
+    const banner = el('roundBanner');
+
+    selfHand.className = 'hand-orb';
+    oppHand.className = 'hand-orb';
+    banner.className = 'round-banner';
+
+    if (roundState.settled) {
+      const myM = isLocal ? roundState.myMove : roundState.myMove;
+      const oppM = roundState.oppMove;
+      selfHand.textContent = EMOJI[myM] || '❔';
+      oppHand.textContent = EMOJI[oppM] || '❔';
+      el('selfSlotStatus').textContent = moveLabel(myM) + (roundState.myAuto ? ' · ⏱' : '');
+      el('oppSlotStatus').textContent = moveLabel(oppM) + (roundState.oppAuto ? ' · ⏱' : '');
+      selfTag.hidden = !roundState.myCommit;
+      selfTag.textContent = roundState.myCommit ? `🔒 ${roundState.myCommit.slice(0, 8)}` : '';
+      oppTag.hidden = !roundState.oppCommit;
+      oppTag.textContent = roundState.oppCommit ? `🔒 ${roundState.oppCommit.slice(0, 8)}` : '';
+
+      const last = match.history[match.history.length - 1];
+      if (last) {
+        if (last.outcome === 'draw') {
+          banner.className = 'round-banner is-draw';
+          banner.textContent = t.tieReplayBanner;
+        } else if (isLocal || isSpectator) {
+          const wName = last.outcome === 'host' ? hName : gName;
+          banner.className = 'round-banner is-win';
+          banner.textContent = (last.wasSameMove ? t.tieHandicapWin : t.roundWinnerBanner).replace('{name}', wName);
+          if (last.outcome === 'host') { selfHand.classList.add('is-win'); oppHand.classList.add('is-lose'); }
+          else { oppHand.classList.add('is-win'); selfHand.classList.add('is-lose'); }
+        } else {
+          const iWon = last.outcome === myRole;
+          banner.className = 'round-banner ' + (iWon ? 'is-win' : 'is-lose');
+          if (last.wasSameMove) {
+            const wName = last.outcome === 'host' ? hName : gName;
+            banner.textContent = t.tieHandicapWin.replace('{name}', wName);
+          } else {
+            banner.textContent = iWon ? t.youWinRound : t.youLoseRound;
+          }
+          selfHand.classList.add(iWon ? 'is-win' : 'is-lose');
+          oppHand.classList.add(iWon ? 'is-lose' : 'is-win');
+        }
+      }
+      el('movePicker').hidden = true;
+    } else if (roundState.tamperError || roundState.revealTimeout) {
+      const errTxt = roundState.revealTimeout ? t.revealTimeoutErr : t.tamperDetected;
+      banner.className = 'round-banner is-lose';
+      banner.textContent = errTxt;
+      el('verifyBadge').hidden = false;
+      el('verifyBadge').className = 'verify-badge is-tamper';
+      el('verifyBadge').textContent = '⚠ ' + errTxt;
+      el('tamperEndBtn').hidden = isSpectator;
+      el('movePicker').hidden = true;
+    } else {
+      // Picking / Locking phase
+      if (roundState.myLocked) {
+        selfHand.textContent = '🔒';
+        selfHand.classList.add('is-locked');
+        el('selfSlotStatus').textContent = t.statusLocked + (roundState.myAuto ? ' (⏱)' : '');
+        selfTag.hidden = false;
+        selfTag.textContent = `🔒 ${roundState.myCommit.slice(0, 8)}…`;
+      } else if (roundState.myDraft) {
+        selfHand.textContent = EMOJI[roundState.myDraft];
+        el('selfSlotStatus').textContent = t.statusPickedNotLocked;
+        selfTag.hidden = true;
+      } else {
+        selfHand.textContent = '❔';
+        el('selfSlotStatus').textContent = t.statusChooseMove;
+        selfTag.hidden = true;
+      }
+
+      if (roundState.oppCommit) {
+        oppHand.textContent = '🔒';
+        oppHand.classList.add('is-locked');
+        el('oppSlotStatus').textContent = t.statusOppLocked;
+        oppTag.hidden = false;
+        oppTag.textContent = `🔒 ${roundState.oppCommit.slice(0, 8)}…`;
+      } else {
+        oppHand.textContent = '🤔';
+        el('oppSlotStatus').textContent = isLocal ? t.statusWaitingTurn : t.statusThinking;
+        oppTag.hidden = true;
+      }
+      banner.textContent = isSpectator ? t.spectatorWatching : (roundState.myLocked ? t.waitingOppLock : 'VS');
+      el('movePicker').hidden = isSpectator;
+    }
+
+    // Single-source-of-truth button enablement
+    const blocked = roundState.myLocked || roundState.settled || roundState.tamperError || roundState.revealTimeout || Boolean(disconnectKind) || forfeitPending;
+    for (const btn of document.querySelectorAll('.move-btn')) {
+      const m = btn.dataset.move;
+      btn.setAttribute('aria-pressed', (!roundState.myLocked && roundState.myDraft === m) ? 'true' : 'false');
+      btn.disabled = blocked;
+    }
+    el('lockMoveBtn').disabled = blocked || !roundState.myDraft;
+    el('forfeitBtn').disabled = forfeitPending;
+  }
+
+  // --- Commit-Reveal Core ---
+  function lockMyMove(move, isAuto = false) {
+    if (!match || !roundState || roundState.myLocked || roundState.settled) return;
+    if (!E.isValidMove(move)) return;
+
+    if (sessionMode === 'local') {
+      handleLocalLock(move);
+      return;
+    }
+
+    const nonce = E.generateNonce();
+    const commit = E.computeCommit(roomCode || 'solo', roundState.round, myRole, move, nonce, match.matchId);
+    roundState.myMove = move;
+    roundState.myNonce = nonce;
+    roundState.myCommit = commit;
+    roundState.myAuto = Boolean(isAuto);
+    roundState.myLocked = true;
+    renderStage();
+
+    if (sessionMode === 'solo') {
+      if (soloAiLockTimer) { clearTimeout(soloAiLockTimer); soloAiLockTimer = null; }
+      const aiMove = roundState._soloAiMove || E.randomMove();
+      const aiNonce = roundState._soloAiNonce || E.generateNonce();
+      if (!roundState.oppCommit) {
+        roundState.oppCommit = E.computeCommit('solo', roundState.round, 'guest', aiMove, aiNonce, match.matchId);
+        renderStage();
+      }
+      soloRevealTimer = setTimeout(() => {
+        soloRevealTimer = null;
+        if (!roundState || roundState.settled) return;
+        roundState.oppMove = aiMove;
+        roundState.oppNonce = aiNonce;
+        roundState.oppAuto = false;
+        trySettleRound();
+      }, 240);
+      return;
+    }
+
+    if (sessionMode === 'online' && pvpSession) {
+      pvpSession.send({ type: 'commit', round: roundState.round, commit, auto: roundState.myAuto });
+      if (!roundState.oppCommit) startCountdownAfterLock('opp');
+      broadcastSpectators();
+      maybeSendReveal();
+    }
+  }
+
+  function startRevealTimeout() {
+    if (revealTimer) { clearTimeout(revealTimer); revealTimer = null; }
+    if (sessionMode !== 'online' || !roundState || roundState.settled) return;
+    const expectedRound = roundState.round;
+    revealTimer = setTimeout(() => {
+      revealTimer = null;
+      if (!roundState || roundState.round !== expectedRound || roundState.settled || disconnectKind) return;
+      roundState.revealTimeout = true;
+      renderStage();
+    }, 10000);
+  }
+
+  function maybeSendReveal() {
+    if (sessionMode !== 'online' || !pvpSession || !roundState) return;
+    if (roundState.myLocked && roundState.oppCommit && !roundState.revealedSent) {
+      roundState.revealedSent = true;
+      pvpSession.send({
+        type: 'reveal',
+        round: roundState.round,
+        move: roundState.myMove,
+        nonce: roundState.myNonce,
+        auto: roundState.myAuto
+      });
+      if (!roundState.oppMove) startRevealTimeout();
+      trySettleRound();
+    }
+  }
+
+  function handleLocalLock(move) {
+    const t = T();
+    if (localTurn === 'host') {
+      const nonce = E.generateNonce();
+      localHostPick = {
+        move,
+        nonce,
+        commit: E.computeCommit('local', roundState.round, 'host', move, nonce, match.matchId)
+      };
+      localTurn = 'guest';
+      roundState.myDraft = null;
+      el('localPassText').textContent = t.localPassPrompt.replace('{name}', displayGuestName());
+      el('localPassOverlay').hidden = false;
+      el('movePicker').hidden = true;
+      return;
+    }
+    // Guest locks -> settle immediately with full SHA-256 verify
+    const gNonce = E.generateNonce();
+    const gCommit = E.computeCommit('local', roundState.round, 'guest', move, gNonce, match.matchId);
+    roundState.myMove = localHostPick.move;
+    roundState.myNonce = localHostPick.nonce;
+    roundState.myCommit = localHostPick.commit;
+    roundState.myLocked = true;
+    roundState.oppMove = move;
+    roundState.oppNonce = gNonce;
+    roundState.oppCommit = gCommit;
+    localTurn = 'host';
+    trySettleRound();
+  }
+
+  function trySettleRound() {
+    if (!match || !roundState || roundState.settled) return;
+    if (!roundState.myLocked || !roundState.oppCommit || !roundState.oppMove || !roundState.oppNonce) return;
+
+    clearRoundTimers();
+    el('timerPill').hidden = true;
+
+    const oppRole = sessionMode === 'local' ? 'guest' : (myRole === 'host' ? 'guest' : 'host');
+    const codeKey = sessionMode === 'online' ? roomCode : sessionMode;
+    const verified = E.verifyReveal(roundState.oppCommit, codeKey, roundState.round, oppRole, roundState.oppMove, roundState.oppNonce, match.matchId);
+    if (!verified) {
+      roundState.tamperError = true;
+      renderStage();
+      return;
+    }
+
+    roundState.settled = true;
+    const isHostPerspective = sessionMode === 'local' || myRole === 'host';
+    const hostMove = isHostPerspective ? roundState.myMove : roundState.oppMove;
+    const guestMove = isHostPerspective ? roundState.oppMove : roundState.myMove;
+    const hostAuto = isHostPerspective ? roundState.myAuto : roundState.oppAuto;
+    const guestAuto = isHostPerspective ? roundState.oppAuto : roundState.myAuto;
+    const hostCommit = isHostPerspective ? roundState.myCommit : roundState.oppCommit;
+    const guestCommit = isHostPerspective ? roundState.oppCommit : roundState.myCommit;
+
+    const entry = E.applyRoundResult(match, {
+      hostMove, guestMove, hostAuto, guestAuto, verified: true, hostCommit, guestCommit
+    });
+
+    updateScoreboard();
+    renderStage();
+    broadcastSpectators();
+
+    const vb = el('verifyBadge');
+    vb.hidden = false;
+    vb.className = 'verify-badge';
+    vb.textContent = '✓ ' + T().verifiedFair;
+    el('verifyDetail').textContent =
+      `SHA-256 ✓ | ${displayHostName()}: ${hostCommit.slice(0, 10)}… | ${displayGuestName()}: ${guestCommit.slice(0, 10)}…`;
+
+    if (match.status === 'finished') {
+      nextRoundTimeout = setTimeout(() => {
+        nextRoundTimeout = null;
+        showProofView();
+      }, 1400);
+      return;
+    }
+
+    if (entry && entry.outcome === 'draw') {
+      // User spec: show "平手！再出一次" for 1 second, then auto-clear
+      nextRoundTimeout = setTimeout(() => {
+        nextRoundTimeout = null;
+        startNewRound();
+      }, 1000);
+      return;
+    }
+
+    if (match.contract.mode === 'casual') {
+      el('casualNextBar').hidden = false;
+      el('casualNextPrompt').textContent = T().casualNextPrompt;
+      el('nextRoundBtn').disabled = false;
+    } else {
+      nextRoundTimeout = setTimeout(() => {
+        nextRoundTimeout = null;
+        startNewRound();
+      }, 1350);
+    }
+  }
+
+  // --- Proof / Settlement Card & PNG Export ---
+  function buildProofPlainText() {
+    if (!match) return '';
+    const t = T();
+    const hName = displayHostName();
+    const gName = displayGuestName();
+    const lines = [];
+    lines.push(`【${t.appTitle}】`);
+    if (match.finishReason === 'peer_timeout') {
+      lines.push(t.proofTimeoutTitle);
+    } else if (match.winner) {
+      const wName = match.winner === 'host' ? hName : gName;
+      lines.push(t.proofWinnerTitle.replace('{name}', wName));
+    }
+    lines.push(`${hName} ${match.hostWins} : ${match.guestWins} ${gName}` + (match.draws > 0 ? ` (${t.drawsCount.replace('{n}', String(match.draws))})` : ''));
+    for (const [k, v] of formatContractSummaryRows(match.contract, hName, gName)) {
+      lines.push(`${k}: ${v}`);
+    }
+    if (match.finishReason === 'host_forfeit') lines.push(t.reasonForfeit.replace('{name}', hName));
+    else if (match.finishReason === 'guest_forfeit') lines.push(t.reasonForfeit.replace('{name}', gName));
+    else if (match.finishReason === 'peer_timeout') lines.push(t.reasonPeerTimeout);
+    lines.push('---');
+    for (const h of match.history) {
+      const resTxt = h.outcome === 'draw' ? t.roundTieShort : (h.outcome === 'host' ? hName : gName);
+      const autoTag = (h.hostAuto || h.guestAuto) ? ` [${t.autoPickTag}]` : '';
+      lines.push(`#${h.round} ${EMOJI[h.hostMove]} vs ${EMOJI[h.guestMove]} → ${resTxt}${autoTag} ✓`);
+    }
+    lines.push(`${t.verifiedAllCount.replaceAll('{n}', String(match.history.length))} · ${new Date(match.finishedAt || Date.now()).toLocaleString()}`);
+    return lines.join('\n');
+  }
+
+  function showProofView() {
+    clearRoundTimers();
+    clearPeerWaitTimer();
+    disconnectKind = null;
+    el('disconnectBanner').hidden = true;
+    if (!match) return;
+    const t = T();
+    const hName = displayHostName();
+    const gName = displayGuestName();
+
+    const badge = el('proofBadge');
+    const isAnomaly = match.finishReason === 'tamper_abort' || match.finishReason === 'reveal_timeout';
+    if (match.finishReason === 'peer_timeout') {
+      badge.className = 'proof-badge is-timeout';
+      badge.textContent = t.proofTimeoutBadge;
+      el('proofHeadline').textContent = t.proofTimeoutTitle;
+    } else if (match.finishReason === 'mutual_forfeit') {
+      badge.className = 'proof-badge is-timeout';
+      badge.textContent = t.proofForfeitBadge;
+      el('proofHeadline').textContent = t.proofMutualForfeitTitle;
+    } else if (isAnomaly) {
+      badge.className = 'proof-badge is-timeout';
+      badge.textContent = t.proofAnomalyBadge;
+      el('proofHeadline').textContent = match.finishReason === 'reveal_timeout' ? t.revealTimeoutErr : t.tamperDetected;
+    } else {
+      badge.className = 'proof-badge';
+      badge.textContent = match.finishReason && match.finishReason.endsWith('_forfeit') ? t.proofForfeitBadge : t.proofOfficialBadge;
+      const wName = match.winner === 'host' ? hName : gName;
+      el('proofHeadline').textContent = t.proofWinnerTitle.replace('{name}', wName);
+    }
+
+    el('proofScoreLine').textContent = `${hName}  ${match.hostWins} : ${match.guestWins}  ${gName}`;
+    const ts = new Date(match.finishedAt || Date.now()).toLocaleString();
+    const metaParts = [ts];
+    if (roomCode) metaParts.push(t.badgeOnline.replace('{code}', roomCode));
+    if (match.draws > 0) metaParts.push(t.drawsCount.replace('{n}', String(match.draws)));
+    el('proofMetaLine').textContent = metaParts.join(' · ');
+
+    const rows = formatContractSummaryRows(match.contract, hName, gName);
+    if (match.finishReason === 'host_forfeit') rows.push([t.resultNoteLabel, t.reasonForfeit.replace('{name}', hName)]);
+    else if (match.finishReason === 'guest_forfeit') rows.push([t.resultNoteLabel, t.reasonForfeit.replace('{name}', gName)]);
+    else if (match.finishReason === 'mutual_forfeit') rows.push([t.resultNoteLabel, t.proofMutualForfeitTitle]);
+    else if (match.finishReason === 'peer_timeout') rows.push([t.resultNoteLabel, t.reasonPeerTimeout]);
+    else if (match.finishReason === 'reveal_timeout') rows.push([t.resultNoteLabel, t.revealTimeoutErr]);
+    else if (match.finishReason === 'tamper_abort') rows.push([t.resultNoteLabel, t.tamperDetected]);
+    renderTermsList(el('proofTermsList'), rows);
+
+    const rBox = el('proofRoundsBox');
+    rBox.innerHTML = '';
+    for (const h of match.history) {
+      const row = document.createElement('div');
+      row.className = 'proof-round-row';
+      const resTxt = h.outcome === 'draw' ? t.roundTieShort : (h.outcome === 'host' ? `${hName} ✓` : `${gName} ✓`);
+      const autoTag = (h.hostAuto || h.guestAuto) ? ` ⏱` : '';
+      row.innerHTML = `<span>#${h.round} ${EMOJI[h.hostMove]} vs ${EMOJI[h.guestMove]}${autoTag}</span><strong>${escapeHtml(resTxt)}</strong>`;
+      rBox.appendChild(row);
+    }
+
+    el('proofVerifyFoot').textContent = '🔒 ' + t.verifiedAllCount.replaceAll('{n}', String(match.history.length));
+    myRematchReady = false;
+    oppRematchReady = false;
+    el('rematchNotice').hidden = true;
+    el('rematchProofBtn').disabled = false;
+    el('rematchProofBtn').hidden = isSpectator || (sessionMode === 'online' && !pvpConnected);
+    showView('viewProof');
+  }
+
+  function downloadProofPng() {
+    if (!match) return;
+    const t = T();
+    const hName = displayHostName();
+    const gName = displayGuestName();
+    const rows = formatContractSummaryRows(match.contract, hName, gName);
+    const recent = match.history.slice(0, 12);
+    const W = 760;
+    const H = 260 + rows.length * 36 + recent.length * 30 + 90;
+    const canvas = document.createElement('canvas');
+    canvas.width = W;
+    canvas.height = H;
+    const ctx = canvas.getContext('2d');
+    if (!ctx) return;
+
+    ctx.fillStyle = '#f5f3ec';
+    ctx.fillRect(0, 0, W, H);
+    ctx.fillStyle = '#fffef9';
+    ctx.strokeStyle = '#dcd5c5';
+    ctx.lineWidth = 2;
+    ctx.fillRect(28, 28, W - 56, H - 56);
+    ctx.strokeRect(28, 28, W - 56, H - 56);
+
+    let y = 76;
+    ctx.textAlign = 'center';
+    ctx.fillStyle = '#2f5244';
+    ctx.font = '700 22px system-ui, -apple-system, sans-serif';
+    ctx.fillText(t.appTitle, W / 2, y);
+
+    y += 46;
+    ctx.fillStyle = '#24231f';
+    ctx.font = '800 32px system-ui, -apple-system, sans-serif';
+    const headline = match.finishReason === 'peer_timeout'
+      ? t.proofTimeoutTitle
+      : t.proofWinnerTitle.replace('{name}', match.winner === 'host' ? hName : gName);
+    ctx.fillText(headline, W / 2, y);
+
+    y += 46;
+    ctx.fillStyle = '#2f5244';
+    ctx.font = '800 36px system-ui, -apple-system, sans-serif';
+    ctx.fillText(`${hName}  ${match.hostWins} : ${match.guestWins}  ${gName}`, W / 2, y);
+
+    y += 32;
+    ctx.fillStyle = '#6c665c';
+    ctx.font = '500 18px system-ui, -apple-system, sans-serif';
+    ctx.fillText(`${new Date(match.finishedAt || Date.now()).toLocaleString()}${roomCode ? ' · #' + roomCode : ''}`, W / 2, y);
+
+    y += 32;
+    ctx.strokeStyle = '#dcd5c5';
+    ctx.beginPath(); ctx.moveTo(56, y); ctx.lineTo(W - 56, y); ctx.stroke();
+
+    y += 30;
+    for (const [k, v] of rows) {
+      ctx.textAlign = 'left';
+      ctx.fillStyle = '#6c665c';
+      ctx.font = '500 19px system-ui, -apple-system, sans-serif';
+      ctx.fillText(k, 56, y);
+      ctx.textAlign = 'right';
+      ctx.fillStyle = '#24231f';
+      ctx.font = '600 19px system-ui, -apple-system, sans-serif';
+      ctx.fillText(v.length > 36 ? v.slice(0, 35) + '…' : v, W - 56, y);
+      y += 36;
+    }
+
+    if (recent.length > 0) {
+      y += 8;
+      ctx.strokeStyle = '#dcd5c5';
+      ctx.beginPath(); ctx.moveTo(56, y); ctx.lineTo(W - 56, y); ctx.stroke();
+      y += 28;
+      for (const h of recent) {
+        const resTxt = h.outcome === 'draw' ? t.roundTieShort : (h.outcome === 'host' ? hName : gName);
+        ctx.textAlign = 'left';
+        ctx.fillStyle = '#24231f';
+        ctx.font = '500 18px system-ui, -apple-system, sans-serif';
+        ctx.fillText(`#${h.round}  ${EMOJI[h.hostMove]} vs ${EMOJI[h.guestMove]}${(h.hostAuto || h.guestAuto) ? ' ⏱' : ''}`, 56, y);
+        ctx.textAlign = 'right';
+        ctx.fillStyle = '#23684a';
+        ctx.font = '600 18px system-ui, -apple-system, sans-serif';
+        ctx.fillText(`${resTxt}  ✓`, W - 56, y);
+        y += 30;
+      }
+    }
+
+    ctx.textAlign = 'center';
+    ctx.fillStyle = '#23684a';
+    ctx.font = '600 17px system-ui, -apple-system, sans-serif';
+    ctx.fillText(`🔒 ${t.verifiedAllCount.replaceAll('{n}', String(match.history.length))} · peterkuo.github.io/rock-paper-scissors/`, W / 2, H - 46);
+
+    canvas.toBlob(blob => {
+      if (!blob) return;
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.setAttribute('href', url);
+      a.download = `rps-proof-${new Date().toISOString().slice(0, 10)}.png`;
+      a.click();
+      setTimeout(() => URL.revokeObjectURL(url), 1500);
+      showToast(t.downloadedProof, el('downloadProofBtn'));
+    }, 'image/png');
+  }
+
+  // --- Online P2P Message Protocol ---
+  function buildSpectatorPayload() {
+    return {
+      type: 'spectator_sync',
+      contract: match ? match.contract : pendingContract,
+      names: match ? { hostName: match.hostName, guestName: match.guestName } : pendingNames,
+      match,
+      round: roundState ? {
+        round: roundState.round,
+        hostLocked: roundState.myLocked,
+        guestLocked: Boolean(roundState.oppCommit),
+        hostCommit: roundState.myCommit || null,
+        guestCommit: roundState.oppCommit || null,
+        hostAuto: roundState.myAuto,
+        guestAuto: roundState.oppAuto,
+        settled: roundState.settled,
+        // Never leak unrevealed moves!
+        hostMove: roundState.settled ? roundState.myMove : null,
+        guestMove: roundState.settled ? roundState.oppMove : null
+      } : null,
+      spectators: spectatorCount
+    };
+  }
+
+  function broadcastSpectators() {
+    if (sessionMode !== 'online' || myRole !== 'host' || !pvpSession || typeof pvpSession.sendToSpectators !== 'function') return;
+    pvpSession.sendToSpectators(buildSpectatorPayload());
+  }
+
+  function handleOnlineMessage(msg) {
+    if (!msg || typeof msg !== 'object') return;
+    const t = T();
+
+    if (msg.type === 'spectator_sync' && myRole === 'guest') {
+      isSpectator = true;
+      spectatorCount = Math.max(1, Number(msg.spectators) || 1);
+      pendingContract = E.normalizeContract(msg.contract);
+      pendingNames = msg.names || { hostName: '', guestName: '' };
+      if (!msg.match) {
+        renderAgreementView(true);
+        el('agreeSubtitle').textContent = t.spectatorWaitingAgree;
+        el('agreeHostWaitText').textContent = t.spectatorWaitingAgree;
+        showView('viewAgree');
+        return;
+      }
+      const validSpec = E.validateSyncedMatch(msg.match, null);
+      if (!validSpec) return;
+      match = validSpec;
+      if (match.status === 'finished') {
+        showProofView();
+        return;
+      }
+      const r = msg.round || { round: match.round };
+      roundState = {
+        round: r.round || match.round,
+        myDraft: null,
+        myMove: r.hostMove || null,
+        myNonce: null,
+        myCommit: r.hostCommit || null,
+        myAuto: Boolean(r.hostAuto),
+        myLocked: Boolean(r.hostLocked),
+        oppCommit: r.guestCommit || null,
+        oppMove: r.guestMove || null,
+        oppNonce: null,
+        oppAuto: Boolean(r.guestAuto),
+        revealedSent: false,
+        settled: Boolean(r.settled),
+        tamperError: false
+      };
+      el('casualNextBar').hidden = true;
+      el('localPassOverlay').hidden = true;
+      el('timerPill').hidden = true;
+      showView('viewArena');
+      updateScoreboard();
+      renderStage();
+      if (roundState.settled && roundState.myCommit && roundState.oppCommit) {
+        const vb = el('verifyBadge');
+        vb.hidden = false;
+        vb.className = 'verify-badge';
+        vb.textContent = '✓ ' + t.verifiedFair;
+        el('verifyDetail').textContent =
+          `SHA-256 ✓ | ${displayHostName()}: ${roundState.myCommit.slice(0, 10)}… | ${displayGuestName()}: ${roundState.oppCommit.slice(0, 10)}…`;
+      } else {
+        el('verifyBadge').hidden = true;
+        el('verifyDetail').hidden = true;
+      }
+      return;
+    }
+
+    if (msg.type === 'spectators' && myRole === 'guest' && !isSpectator) {
+      spectatorCount = Math.max(0, Number(msg.count) || 0);
+      if (match) updateScoreboard();
+      return;
+    }
+
+    if (msg.type === 'hello' && myRole === 'guest') {
+      pendingContract = E.normalizeContract(msg.contract);
+      const savedGuest = (el('nicknameInput')?.value || '').trim().slice(0, 24);
+      pendingNames = {
+        hostName: typeof msg.hostName === 'string' ? msg.hostName.slice(0, 24) : '',
+        guestName: savedGuest
+      };
+      el('agreeAcceptBtn').disabled = false;
+      el('agreeGuestNameInput').value = savedGuest;
+      renderAgreementView(false);
+      showView('viewAgree');
+    } else if (msg.type === 'agree' && myRole === 'host') {
+      if (msg.contractFp && msg.contractFp !== E.contractFingerprint(pendingContract)) return;
+      pendingNames.guestName = typeof msg.guestName === 'string' ? msg.guestName.slice(0, 24) : '';
+      const nextMatchId = E.generateNonce().slice(0, 16);
+      pvpSession.send({
+        type: 'start_match',
+        matchId: nextMatchId,
+        contractFp: E.contractFingerprint(pendingContract),
+        hostName: pendingNames.hostName,
+        guestName: pendingNames.guestName,
+        agreedAt: new Date().toISOString()
+      });
+      beginMatch(pendingContract, pendingNames, nextMatchId);
+    } else if (msg.type === 'decline_agree' && myRole === 'host') {
+      showToast(t.oppDeclinedAgree);
+      teardownSession();
+      showView('viewLobby');
+    } else if (msg.type === 'start_match' && myRole === 'guest') {
+      if (msg.contractFp && msg.contractFp !== E.contractFingerprint(pendingContract)) return;
+      pendingNames.hostName = msg.hostName || pendingNames.hostName;
+      pendingNames.guestName = msg.guestName || pendingNames.guestName;
+      beginMatch(pendingContract, pendingNames, msg.matchId);
+    } else if (msg.type === 'commit' && roundState && msg.round === roundState.round) {
+      if (typeof msg.commit === 'string' && /^[0-9a-f]{64}$/.test(msg.commit) && !roundState.oppCommit) {
+        roundState.oppCommit = msg.commit;
+        roundState.oppAuto = Boolean(msg.auto);
+        if (roundState.pendingReveal) {
+          roundState.oppMove = roundState.pendingReveal.move;
+          roundState.oppNonce = roundState.pendingReveal.nonce;
+          roundState.oppAuto = Boolean(roundState.pendingReveal.auto);
+          roundState.pendingReveal = null;
+        }
+        renderStage();
+        if (!roundState.myLocked) startCountdownAfterLock('self');
+        broadcastSpectators();
+        maybeSendReveal();
+        trySettleRound();
+      }
+    } else if (msg.type === 'reveal' && roundState && msg.round === roundState.round) {
+      if (!roundState.oppCommit) {
+        // Buffer out-of-order reveal until commit arrives
+        roundState.pendingReveal = { move: msg.move, nonce: msg.nonce, auto: Boolean(msg.auto) };
+        return;
+      }
+      roundState.oppMove = msg.move;
+      roundState.oppNonce = msg.nonce;
+      roundState.oppAuto = Boolean(msg.auto);
+      trySettleRound();
+    } else if (msg.type === 'ready_next' && match && match.contract.mode === 'casual') {
+      if (!roundState || !roundState.settled || msg.round !== match.round) return;
+      oppReadyNext = true;
+      if (myReadyNext && oppReadyNext) startNewRound();
+      else el('casualNextPrompt').textContent = t.oppReadyNext;
+    } else if (msg.type === 'forfeit_req' && myRole === 'host' && match) {
+      if (match.status === 'playing') {
+        E.applyForfeit(match, 'guest');
+        pvpSession.send({ type: 'match_end', finishReason: match.finishReason, winner: match.winner });
+        broadcastSpectators();
+        showProofView();
+      } else if (match.finishReason === 'host_forfeit' && Date.now() - hostForfeitedAt < 2500) {
+        // Simultaneous forfeit -> mutual forfeit (no split-brain)
+        E.applyMutualForfeit(match);
+        pvpSession.send({ type: 'match_end', finishReason: 'mutual_forfeit', winner: null });
+        broadcastSpectators();
+        showProofView();
+      }
+    } else if (msg.type === 'match_end' && myRole === 'guest' && match) {
+      forfeitPending = false;
+      if (msg.finishReason === 'mutual_forfeit') E.applyMutualForfeit(match);
+      else if (msg.finishReason === 'host_forfeit') E.applyForfeit(match, 'host');
+      else if (msg.finishReason === 'guest_forfeit') E.applyForfeit(match, 'guest');
+      else if (msg.finishReason === 'reveal_timeout' || msg.finishReason === 'tamper_abort') E.applyTamperAbort(match, msg.finishReason);
+      showProofView();
+    } else if (msg.type === 'rematch_req' && match && match.status === 'finished') {
+      oppRematchReady = true;
+      if (myRematchReady && oppRematchReady) {
+        const nextId = E.generateNonce().slice(0, 16);
+        if (myRole === 'host' && pvpSession) pvpSession.send({ type: 'start_rematch', matchId: nextId });
+        if (myRole === 'host') beginMatch(match.contract, { hostName: match.hostName, guestName: match.guestName }, nextId);
+      } else {
+        el('rematchNotice').hidden = false;
+        el('rematchNotice').textContent = t.oppWantsRematch;
+      }
+    } else if (msg.type === 'start_rematch' && myRole === 'guest' && match && match.status === 'finished') {
+      beginMatch(match.contract, { hostName: match.hostName, guestName: match.guestName }, msg.matchId);
+    } else if (msg.type === 'sync_state' && myRole === 'guest' && msg.match) {
+      const validated = E.validateSyncedMatch(msg.match, match);
+      if (!validated) return;
+      match = validated;
+      disconnectKind = null;
+      clearPeerWaitTimer();
+      updateDisconnectBanner();
+      if (match.status === 'finished') {
+        showProofView();
+      } else {
+        showView('viewArena');
+        if (!roundState || roundState.round !== match.round) startNewRound();
+        if (msg.oppCommit && !roundState.oppCommit) {
+          roundState.oppCommit = msg.oppCommit;
+        }
+        // Reset revealedSent on reconnect so in-flight Commit-Reveal completes cleanly
+        if (roundState.myLocked && roundState.oppCommit && !roundState.settled) {
+          roundState.revealedSent = false;
+        }
+        renderStage();
+        maybeSendReveal();
+      }
+    }
+  }
+
+  function renderAgreementView(isHost) {
+    const t = T();
+    const hName = pendingNames.hostName || t.defaultHost;
+    const gName = pendingNames.guestName || t.defaultGuest;
+    el('agreeSubtitle').textContent = isHost ? t.agreeHostSub : t.agreeGuestSub;
+    el('agreeGuestNameRow').hidden = isHost;
+    el('agreeGuestNameInput').placeholder = t.defaultGuest;
+    renderTermsList(el('agreeTermsList'), formatContractSummaryRows(pendingContract, hName, gName));
+    el('agreeFingerprint').textContent = '#' + E.contractFingerprint(pendingContract);
+    el('agreeGuestActions').hidden = isHost;
+    el('agreeHostWait').hidden = !isHost;
+    if (isHost) el('agreeHostWaitText').textContent = t.waitingGuestAgree;
+  }
+
+  function beginMatch(contract, names, matchId = null) {
+    forfeitPending = false;
+    hostForfeitedAt = 0;
+    myRematchReady = false;
+    oppRematchReady = false;
+    match = E.createMatchState(contract, names, matchId);
+    match.agreedAt = new Date().toISOString();
+    showView('viewArena');
+    startNewRound();
+    broadcastSpectators();
+  }
+
+  function startOnlineHost(customCode) {
+    if (!PVP) return;
+    teardownSession();
+    const code = customCode || PVP.generateRoomCode();
+    sessionMode = 'online';
+    myRole = 'host';
+    roomCode = code;
+    pendingContract = readContractFromForm();
+    pendingNames = { hostName: getNickname(T().defaultHost), guestName: '' };
+
+    el('createRoomBtn').disabled = true;
+    el('createdRoomCode').textContent = code;
+    el('createdRoomBox').hidden = false;
+    renderQrInto(el('roomQrBox'), buildRoomInviteUrl(code));
+
+    pvpSession = PVP.createRoom('rps', code, {
+      onSignalingChange(alive) {
+        signalingAlive = alive;
+        if (match && match.status === 'playing' && (!alive || !pvpConnected)) evaluateDisconnectState();
+      },
+      onHeartbeatStale() {
+        if (match && match.status === 'playing' && !disconnectKind) evaluateDisconnectState();
+      },
+      onHeartbeatOk() {
+        if (disconnectKind === 'peer_wait' || disconnectKind === 'peer_timeout') {
+          disconnectKind = null;
+          clearPeerWaitTimer();
+          updateDisconnectBanner();
+        }
+      },
+      onStatus(st, detail) {
+        const t = T();
+        const note = el('lobbyStatus');
+        note.className = 'status-note';
+        if (st === 'signaling') note.textContent = t.statusSignaling;
+        else if (st === 'waiting') note.textContent = t.statusWaitingJoin.replace('{code}', code);
+        else if (st === 'connecting') note.textContent = t.statusConnecting;
+        else if (st === 'connected') {
+          pvpConnected = true;
+          disconnectKind = null;
+          clearPeerWaitTimer();
+          updateDisconnectBanner();
+          if (match) {
+            // Reconnected mid-match! Sync authoritative match state + our commit if locked
+            pvpSession.send({
+              type: 'sync_state',
+              match,
+              oppCommit: roundState && roundState.myLocked ? roundState.myCommit : null
+            });
+            if (roundState && roundState.myLocked && roundState.oppCommit && !roundState.settled) {
+              roundState.revealedSent = false;
+              maybeSendReveal();
+            }
+            updateScoreboard();
+            renderStage();
+          } else {
+            pvpSession.send({ type: 'hello', contract: pendingContract, hostName: pendingNames.hostName });
+            renderAgreementView(true);
+            showView('viewAgree');
+          }
+        } else if (st === 'disconnected') {
+          pvpConnected = false;
+          if (match && match.status === 'playing') {
+            evaluateDisconnectState();
+          } else if (!el('viewAgree').hidden) {
+            showToast(t.statusDisconnected);
+            teardownSession();
+            showView('viewLobby');
+          } else {
+            note.textContent = t.statusDisconnected;
+          }
+        } else if (st === 'error') {
+          if (detail === 'roomTaken') {
+            startOnlineHost(PVP.generateRoomCode());
+          } else {
+            note.className = 'status-note is-error';
+            note.textContent = detail === 'unsupported' ? t.errUnsupported : t.errNetwork;
+            el('createRoomBtn').disabled = false;
+          }
+        }
+      },
+      onMessage: handleOnlineMessage,
+      onSpectator(ev, count, sendOne) {
+        spectatorCount = count;
+        if (ev === 'joined' && typeof sendOne === 'function') {
+          sendOne(buildSpectatorPayload());
+        }
+        if (pvpConnected && pvpSession) {
+          pvpSession.send({ type: 'spectators', count });
+        }
+        broadcastSpectators();
+        if (match) updateScoreboard();
+      }
+    });
+  }
+
+  function startOnlineGuest(rawCode) {
+    if (!PVP) return;
+    const code = PVP.sanitizeRoomCode(rawCode);
+    const note = el('joinStatus');
+    if (code.length < 4) {
+      note.className = 'status-note is-error';
+      note.textContent = T().errInvalidCode;
+      return;
+    }
+    teardownSession();
+    sessionMode = 'online';
+    myRole = 'guest';
+    roomCode = code;
+    el('joinRoomBtn').disabled = true;
+    note.className = 'status-note';
+
+    pvpSession = PVP.joinRoom('rps', code, {
+      onSignalingChange(alive) {
+        signalingAlive = alive;
+        if (match && match.status === 'playing' && (!alive || !pvpConnected)) evaluateDisconnectState();
+      },
+      onHeartbeatStale() {
+        if (match && match.status === 'playing' && !disconnectKind) evaluateDisconnectState();
+      },
+      onHeartbeatOk() {
+        if (disconnectKind === 'peer_wait' || disconnectKind === 'peer_timeout') {
+          disconnectKind = null;
+          clearPeerWaitTimer();
+          updateDisconnectBanner();
+        }
+      },
+      onStatus(st, detail) {
+        const t = T();
+        if (st === 'signaling') note.textContent = t.statusSignaling;
+        else if (st === 'connecting') note.textContent = t.statusConnecting;
+        else if (st === 'connected') {
+          pvpConnected = true;
+          disconnectKind = null;
+          clearPeerWaitTimer();
+          updateDisconnectBanner();
+          note.textContent = t.statusConnected;
+          if (match) updateScoreboard();
+        } else if (st === 'disconnected') {
+          pvpConnected = false;
+          if (match && match.status === 'playing') {
+            evaluateDisconnectState();
+          } else if (!el('viewAgree').hidden) {
+            showToast(t.statusDisconnected);
+            teardownSession();
+            showView('viewLobby');
+          } else {
+            note.textContent = t.statusDisconnected;
+            el('joinRoomBtn').disabled = false;
+          }
+        } else if (st === 'error') {
+          teardownSession();
+          note.className = 'status-note is-error';
+          note.textContent = detail === 'roomNotFound' ? t.errRoomNotFound : (detail === 'unsupported' ? t.errUnsupported : t.errNetwork);
+        }
+      },
+      onMessage: handleOnlineMessage,
+      onSpectator(ev, count, sendOne) {
+        spectatorCount = count;
+        if (ev === 'joined' && typeof sendOne === 'function') {
+          sendOne(buildSpectatorPayload());
+        }
+        if (pvpConnected && pvpSession) {
+          pvpSession.send({ type: 'spectators', count });
+        }
+        broadcastSpectators();
+        if (match) updateScoreboard();
+      }
+    });
+  }
+
+  // --- Wire UI Events ---
+  el('tabCreate').onclick = () => setLobbyTab('create');
+  el('tabJoin').onclick = () => setLobbyTab('join');
+  el('tabLocal').onclick = () => setLobbyTab('local');
+  el('tabSolo').onclick = () => setLobbyTab('solo');
+
+  el('nicknameInput').oninput = () => {
+    try { localStorage.setItem(NAME_KEY, el('nicknameInput').value.trim().slice(0, 24)); } catch {}
+  };
+  el('formatSelect').onchange = () => syncFormVisibility(true);
+  el('customTargetInput').oninput = () => syncFormVisibility(true);
+  el('timeLimitSelect').onchange = () => syncFormVisibility(false);
+
+  for (const chip of document.querySelectorAll('[data-stake-key]')) {
+    chip.onclick = () => {
+      el('stakesInput').value = T()[chip.dataset.stakeKey] || chip.textContent;
+    };
+  }
+
+  el('createRoomBtn').onclick = () => startOnlineHost();
+  el('cancelRoomBtn').onclick = () => { teardownSession(); el('lobbyStatus').textContent = ''; };
+  el('copyInviteBtn').onclick = () => {
+    if (!roomCode) return;
+    copyText(buildRoomInviteUrl(roomCode), T().copiedInvite.replace('{code}', roomCode), el('copyInviteBtn'));
+  };
+  el('joinRoomBtn').onclick = () => startOnlineGuest(el('joinCodeInput').value);
+
+  el('startLocalBtn').onclick = () => {
+    teardownSession();
+    sessionMode = 'local';
+    myRole = 'host';
+    const c = readContractFromForm();
+    const hName = getNickname(T().defaultPlayer1);
+    const gName = (el('localGuestName').value || '').trim().slice(0, 24) || T().defaultPlayer2;
+    beginMatch(c, { hostName: hName, guestName: gName });
+  };
+
+  el('startSoloBtn').onclick = () => {
+    teardownSession();
+    sessionMode = 'solo';
+    myRole = 'host';
+    const c = readContractFromForm();
+    const hName = getNickname(T().defaultYou);
+    beginMatch(c, { hostName: hName, guestName: T().defaultAi });
+  };
+
+  el('agreeGuestNameInput').oninput = () => {
+    const val = el('agreeGuestNameInput').value.trim().slice(0, 24);
+    pendingNames.guestName = val;
+    el('nicknameInput').value = val;
+    try { localStorage.setItem(NAME_KEY, val); } catch {}
+    renderAgreementView(false);
+  };
+  el('agreeAcceptBtn').onclick = () => {
+    if (!pvpSession) return;
+    const val = el('agreeGuestNameInput').value.trim().slice(0, 24);
+    pendingNames.guestName = val || T().defaultGuest;
+    el('agreeAcceptBtn').disabled = true;
+    pvpSession.send({ type: 'agree', guestName: pendingNames.guestName, contractFp: E.contractFingerprint(pendingContract) });
+  };
+  el('agreeDeclineBtn').onclick = () => {
+    if (pvpSession) pvpSession.send({ type: 'decline_agree' });
+    teardownSession();
+    showView('viewLobby');
+  };
+  el('agreeHostCancelBtn').onclick = () => {
+    teardownSession();
+    showView('viewLobby');
+  };
+
+  for (const btn of document.querySelectorAll('.move-btn')) {
+    btn.onclick = () => {
+      if (!roundState || roundState.myLocked || roundState.settled || disconnectKind) return;
+      roundState.myDraft = btn.dataset.move;
+      renderStage();
+    };
+  }
+  el('lockMoveBtn').onclick = () => {
+    if (roundState && roundState.myDraft) lockMyMove(roundState.myDraft, false);
+  };
+  el('localPassReadyBtn').onclick = () => {
+    el('localPassOverlay').hidden = true;
+    el('movePicker').hidden = false;
+    renderStage();
+  };
+  el('verifyBadge').onclick = () => {
+    el('verifyDetail').hidden = !el('verifyDetail').hidden;
+  };
+
+  el('nextRoundBtn').onclick = () => {
+    if (!match || match.contract.mode !== 'casual') return;
+    if (sessionMode === 'online' && pvpSession) {
+      myReadyNext = true;
+      el('nextRoundBtn').disabled = true;
+      pvpSession.send({ type: 'ready_next', round: match.round });
+      if (myReadyNext && oppReadyNext) startNewRound();
+      else el('casualNextPrompt').textContent = T().waitingOppNext;
+    } else {
+      startNewRound();
+    }
+  };
+  el('backLobbyCasualBtn').onclick = () => { teardownSession(); showView('viewLobby'); };
+
+  el('tamperEndBtn').onclick = () => {
+    if (isSpectator || !match || match.status !== 'playing') return;
+    const reason = roundState && roundState.revealTimeout ? 'reveal_timeout' : 'tamper_abort';
+    E.applyTamperAbort(match, reason);
+    if (sessionMode === 'online' && myRole === 'host' && pvpSession) {
+      pvpSession.send({ type: 'match_end', finishReason: reason, winner: null });
+      broadcastSpectators();
+    }
+    showProofView();
+  };
+
+  el('forfeitBtn').onclick = () => {
+    if (isSpectator || forfeitPending || !match || match.status !== 'playing') return;
+    if (sessionMode === 'online' && pvpSession && pvpConnected) {
+      forfeitPending = true;
+      renderStage();
+      if (myRole === 'host') {
+        hostForfeitedAt = Date.now();
+        E.applyForfeit(match, 'host');
+        pvpSession.send({ type: 'match_end', finishReason: 'host_forfeit', winner: 'guest' });
+        broadcastSpectators();
+        showProofView();
+      } else {
+        pvpSession.send({ type: 'forfeit_req' });
+      }
+      return;
+    }
+    const forfeiter = sessionMode === 'local' ? localTurn : myRole;
+    E.applyForfeit(match, forfeiter);
+    broadcastSpectators();
+    showProofView();
+  };
+  el('copySpectateBtn').onclick = () => {
+    if (!roomCode) return;
+    copyText(buildRoomInviteUrl(roomCode), T().copiedInvite.replace('{code}', roomCode), el('copySpectateBtn'));
+  };
+  el('leaveArenaBtn').onclick = () => { teardownSession(); showView('viewLobby'); };
+
+  el('waitMoreBtn').onclick = () => {
+    if (sessionMode === 'online' && match && match.status === 'playing') startPeerWaitCountdown();
+  };
+  el('endTimeoutBtn').onclick = () => {
+    if (!match || match.status !== 'playing') return;
+    E.applyPeerTimeout(match);
+    broadcastSpectators();
+    showProofView();
+  };
+
+  el('downloadProofBtn').onclick = downloadProofPng;
+  el('copyProofBtn').onclick = () => copyText(buildProofPlainText(), T().copiedProof, el('copyProofBtn'));
+  el('rematchProofBtn').onclick = () => {
+    if (isSpectator || !match) return;
+    if (sessionMode === 'online' && pvpSession && pvpConnected) {
+      myRematchReady = true;
+      el('rematchProofBtn').disabled = true;
+      pvpSession.send({ type: 'rematch_req' });
+      if (myRematchReady && oppRematchReady) {
+        if (myRole === 'host') {
+          const nextId = E.generateNonce().slice(0, 16);
+          pvpSession.send({ type: 'start_rematch', matchId: nextId });
+          beginMatch(match.contract, { hostName: match.hostName, guestName: match.guestName }, nextId);
+        }
+      } else {
+        el('rematchNotice').hidden = false;
+        el('rematchNotice').textContent = T().waitingOppRematch;
+      }
+      return;
+    }
+    beginMatch(match.contract, { hostName: match.hostName, guestName: match.guestName });
+  };
+  el('proofBackLobbyBtn').onclick = () => { teardownSession(); showView('viewLobby'); };
+
+  // --- Help Dialog & Translation ---
+  const languageEl = el('language');
+  const helpDialog = document.querySelector('dialog');
+  el('version').textContent = RELEASE;
+  languageEl.add(new Option('', 'auto'));
+  for (const [code, text] of Object.entries(messages)) languageEl.add(new Option(text.name, code));
+
+  function translate() {
+    const code = currentLang();
+    const t = messages[code] || messages.en;
+    document.documentElement.lang = code;
+    document.documentElement.dir = code === 'ar' ? 'rtl' : 'ltr';
+    document.title = t.appTitle;
+    languageEl.options[0].textContent = t.auto;
+    languageEl.value = langChoice || 'auto';
+    for (const id of ['language', 'help', 'close']) if (el(id)) el(id).setAttribute('aria-label', t[id]);
+    for (const node of document.querySelectorAll('[data-text]')) {
+      const val = t[node.dataset.text];
+      if (val !== undefined) node.textContent = val;
+    }
+    el('nicknameInput').placeholder = t.nicknamePlaceholder;
+    el('localGuestName').placeholder = t.defaultPlayer2;
+    el('stakesInput').placeholder = t.stakesPlaceholder;
+    if (match) {
+      updateScoreboard();
+      renderStage();
+      updateDisconnectBanner();
+    }
+  }
+
+  languageEl.onchange = () => {
+    langChoice = matchLanguage(languageEl.value);
+    try {
+      if (langChoice) localStorage.setItem(LANG_KEY, langChoice);
+      else localStorage.removeItem(LANG_KEY);
+    } catch {}
+    if (location.protocol !== 'file:') {
+      const u = new URL(location.href);
+      u.searchParams.delete('lang');
+      history.replaceState(null, '', u);
+    }
+    translate();
+  };
+  window.addEventListener('languagechange', () => { if (!langChoice) translate(); });
+  el('help').onclick = () => helpDialog.showModal();
+
+  // --- Boot ---
+  try {
+    const savedName = localStorage.getItem(NAME_KEY);
+    if (savedName) el('nicknameInput').value = savedName;
+  } catch {}
+  syncFormVisibility();
+  translate();
+  showView('viewLobby');
+
+  // Auto-join from ?room=XXXX
+  const urlRoom = new URLSearchParams(location.search).get('room') || new URLSearchParams(location.hash.replace(/^#/, '')).get('room');
+  if (urlRoom && PVP) {
+    const clean = PVP.sanitizeRoomCode(urlRoom);
+    if (clean.length >= 4) {
+      if (location.protocol !== 'file:') {
+        const cleanUrl = new URL(location.href);
+        cleanUrl.searchParams.delete('room');
+        history.replaceState(null, '', cleanUrl.pathname + cleanUrl.search);
+      }
+      setLobbyTab('join');
+      el('joinCodeInput').value = clean;
+      startOnlineGuest(clean);
+    }
+  }
+})();
