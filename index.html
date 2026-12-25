@@ -6,6 +6,11 @@
   <meta name="author" content="TaiOne">
   <meta name="theme-color" content="#f5f3ec">
   <meta name="description" content="Rock Paper Scissors — fair SHA-256 commit-reveal online P2P duel with QR rooms, contracts, handicaps, local 2P, and solo practice.">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="Anti-Cheat Rock Paper Scissors · 防作弊猜拳">
+  <meta property="og:description" content="No late throws. No changing moves. Just fair play. Zero-dependency SHA-256 commit-reveal RPS with QR rooms, match agreements, handicaps, local 2P &amp; offline AI.">
+  <meta property="og:url" content="https://peterkuo.github.io/rock-paper-scissors/">
+  <meta property="og:image" content="https://peterkuo.github.io/rock-paper-scissors/icons/app-512.png">
   <title>Anti-Cheat Rock Paper Scissors</title>
   <!-- web:head -->
   <link rel="manifest" href="./manifest.webmanifest">
@@ -36,6 +41,14 @@
         <button id="help" type="button" aria-label="Help" aria-haspopup="dialog">?</button>
       </div>
     </header>
+
+    <div id="errorBanner" class="error-banner" role="alert" hidden>
+      <p id="errorBannerText" data-text="unexpectedError">Something went wrong. You can reload or reset settings.</p>
+      <div class="btn-row">
+        <button id="errorReloadBtn" type="button" class="btn-secondary" data-text="reloadAppBtn">Reload</button>
+        <button id="errorResetBtn" type="button" class="btn-danger-ghost" data-text="resetSettingsBtn">Reset settings</button>
+      </div>
+    </div>
 
     <!-- 1. Lobby View -->
     <section id="viewLobby" class="view">
@@ -180,6 +193,13 @@
           <li data-text="trustStep3">Both browsers verify the fingerprint automatically; any tampering voids the round immediately.</li>
         </ol>
       </details>
+
+      <div class="lobby-share-row">
+        <button id="shareAppBtn" type="button" class="share-app-btn">
+          <svg class="ui-ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="M8.7 13.5l6.6 4M15.3 6.5l-6.6 4"/></svg>
+          <span data-text="shareAppBtn">Share</span>
+        </button>
+      </div>
     </section>
 
     <!-- 2. Agreement Confirmation View (Online Contract) -->
@@ -345,6 +365,10 @@
       <div class="btn-row proof-actions">
         <button id="downloadProofBtn" type="button" class="btn-primary" data-text="downloadProofBtn">Save proof image (PNG)</button>
         <button id="copyProofBtn" type="button" class="btn-secondary" data-text="copyProofBtn">Copy result text</button>
+        <button id="shareProofBtn" type="button" class="btn-secondary share-inline-btn">
+          <svg class="ui-ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="M8.7 13.5l6.6 4M15.3 6.5l-6.6 4"/></svg>
+          <span data-text="shareProofBtn">Share</span>
+        </button>
       </div>
       <p id="rematchNotice" class="status-note" hidden></p>
       <div class="btn-row proof-actions">

@@ -4,26 +4,31 @@
 - **防作弊猜拳（Anti-Cheat Rock Paper Scissors）**：零依賴、純靜態離線可用之 SHA-256 Commit-Reveal P2P 猜拳工具，支援 QR Code 開房、快速猜拳／正式約定（讓分、限時、賭注條款）、同機雙人交接遮罩、單人練習、觀戰與 PNG 結算證明卡。
 - **適用裝置**：全裝置（手機直向／橫向優先，兼顧平板與桌面滑鼠／鍵盤）。無須實體鍵盤與 Siri 捷徑；多份主畫面安裝無特殊需求。
 
-## 當前版本與 v004 重點更新（2026-12-25）
-- **目前版本**：`v004`（規範查核基準 `webapp-kit` `b580bef6604c`）。
-- **防實體偷窺「橫向旋轉／輪換位置」**：
-  - 出拳區上方新增「自動輪換」開關（預設開啟，偏好存於 `localStorage` `rps_auto_rotate`）與「輪換位置」按鈕；並支援手機左右滑動（Swipe）與桌面方向鍵 `←` / `→` 橫向輪換，鍵盤 `1/2/3` 改為跟隨目前左／中／右視覺槽位。
-  - 每局開局（含同機雙人「我準備好了」揭開遮罩時）自動做隨機全洗牌（6 種排列必異於上一局）；手動輪換則循環橫向位移一格。
-  - 採用 FLIP 橫向平滑動畫（260ms，支援 `prefers-reduced-motion`），動畫期間防誤觸鎖定點擊，選中狀態跟隨原拳移動，且預選未鎖定時 `#selfHand` 顯示待定圓環（`pending`）不暴露拳種，消除斜看反光漏洞。
-- **明快極簡線條 SVG 重塑**：
-  - 以統一 `64×64` 內嵌幾何線稿 SVG（剪刀／多面卵石／折角紙＋淡色低彩度襯底）全面取代 Emoji，並同步線條化舞臺狀態（待選／思考呼吸點／預選／鎖頭）、歷史列、結算列與 Canvas PNG 結算證明圖（純文字複製改為在地化拳種文字）。
-- **放大與響應式優化**：
-  - 手機直向（`390×844`）：出拳圖示 `64px`、舞臺圓盤 `104px`，零溢位一屏操作。
-  - 手機橫向（`844×390`）：左右雙欄並排，出拳圖示 `48px`、舞臺圓盤 `80px`，零溢位。
-  - 桌面版（`1280×800`）：Arena 放寬至 `820px` 並改為左我右敵橫向對峙，出拳圖示 `84px`、舞臺圓盤 `144px`。
-- **順手補齊共通規範**：補齊 `R042` 頂部 `v004 by TaiOne` 純文字署名與問號底部 `webApps` 公開清單連結（離線單檔自動剔除以符合單檔無外連規範），並加固 `#language` 最小寬度（`7.4rem`、`white-space: nowrap`）防截字；18 語系同步補齊新文案。
+## 當前版本與 v005 重點更新（2026-12-25）
+- **目前版本**：`v005`（已封存 `v004` 至 `history/v004.html` 與 `history/index.json`；對齊 `webapp-kit` `d6540e5` 最新規範）。
+- **四層知識庫與交接規範**：新建 [docs/KNOWLEDGE.md](./KNOWLEDGE.md)（願景／憲法／真人原話 → 技術真相與決策依據 → 核心決策與踩坑 → 近期收件區，壓縮 ≤ 150 行），同步對齊 [AGENTS.md](../AGENTS.md)。
+- **R053 分享按鈕（`main` 歸類）**：本工具屬成果／互動／帶參數型，於**大廳底部**（`.lobby-share-row` `#shareAppBtn`）與**結算證明卡**（`.proof-actions` `#shareProofBtn`）新增分享按鈕，優先呼叫 `navigator.share`，不支援時降級複製乾淨正式網址（不含 `?room=` 或 `#` 私密參數）並顯示約 `1.8s`、不擠動版面的 `fixed` Toast；18 語系全數補齊 6 條新文案（`shareAppBtn`、`shareProofBtn`、`copiedShareLink`、`unexpectedError`、`reloadAppBtn`、`resetSettingsBtn`）。
+- **穩健性底線（防禦性前端）**：
+  - 偏好設定改為帶 `schemaVersion: 1` 的 JSON 儲存（`rps_prefs`），所有讀寫包 `try/catch`，相容遷移舊鍵（`rps_lang`、`rps_nickname`、`rps_auto_rotate`），讀到損毀 JSON 安全降級不白屏。
+  - 新增全域 `error` / `unhandledrejection` 逃生出口（`#errorBanner`，正常時完全隱藏），提供「重新載入」（`history.go(0)`，通過 `offline.html` 靜態規範）與「重設設定」自救。
+  - 修復 `site.js` 舊範本 `canApplyUpdate()` 誤參考未定義 `count` 之靜默例外，改接 `window.rpsCanApplyUpdate()`（對局中不中斷重載，同時保留既有單元測試相容）。
+- **Design Tokens、無障礙與 UI 打磨**：
+  - 統一 `:root` Design Tokens（`--bg`、`--surface`、`--ink`、`--accent`、`--line`、`--radius`、`--tap-min: 44px`），強化 `--muted`、`--warn`、`--win`、`--lose` 與 `.brand .byline` 對比達 WCAG AA（≥ 4.5:1）。
+  - 主要互動觸控目標（頂部語系／`?`、分頁、輸入框、預設鈕、約定膠囊、輪換與自動洗牌、分享、說明視窗按鈕與連結）統一 ≥ `44×44px`；補齊全域 `:focus-visible` 並加大 `.move-grid` 內距避免焦點框被裁切；補齊等寬數字 `tabular-nums` 與完整 `@media (prefers-reduced-motion: reduce)`。
+  - 補齊快捷鍵 `?` 開說明（避開輸入框與修飾鍵，保留 `Esc` 關彈窗與 `Ctrl/⌘+S` 存離線單檔）；補齊 `rotateMovesBtn` `title` 在地化；補齊 Open Graph meta 標籤（`og:type`、`og:title`、`og:description`、`og:url`、`og:image`）。
+  - 視覺複檢修正：新增 `.status-note:empty { display: none; }` 消除主卡片底部 30px 多餘空白，並微調窄版（`≤ 420px`）分頁與預設鈕內距字級。
+- **GitHub Actions CI 與煙霧測試腳本**：新增 `.github/workflows/verify.yml` 與 `tools/smoke.mjs`（執行 `verify.mjs`、`tests/rps.test.mjs`、`audit-rps.mjs`、`audit-mutation.mjs`、桌面／手機無頭瀏覽器煙霧測試及 Pages 部署後查核）。
 
-## 驗證與測試結果（v004）
-- `node --test tools/verify.mjs tests/rps.test.mjs`：**22 / 22 PASS**（含 18 語系完整度、離線單檔、`sw.js` 快取隔離、GoatCounter、歷史歸檔驗證）。
+## 既有核心特色（v004 延續）
+- **防實體偷窺橫向輪換**：每局開局（與同機雙人揭開遮罩時）隨機全洗牌（6 種排列必異於上一局），支援 FLIP 橫向動畫、左右滑動、方向鍵 `←`/`→` 與跟隨視覺槽位的 `1/2/3`；預選未鎖定時舞臺大圓盤僅顯示待定圓環。
+- **明快極簡線條 SVG**：統一 `64×64` 內嵌幾何線稿 SVG 取代 Emoji，同步舞臺、歷史列、結算列與 PNG 結算證明圖。
+
+## 驗證與測試結果（v005）
+- `node --test tools/verify.mjs tests/rps.test.mjs`：**22 / 22 PASS**（含 18 語系完整度、`offline.html` 同步、`sw.js` 快取隔離、GoatCounter、`history/v004.html` 與 `history/index.json` 歸檔驗證）。
 - `node tools/audit-rps.mjs`：**11 / 11 PASS**（27 組窮舉、75 場讓分、5,000 場隨機、9,561 次狀態機轉移、713 項密碼學與安全測試）。
 - `node tools/audit-mutation.mjs`：**12 / 12 KILLED (100%)**。
-- 瀏覽器實機模擬 E2E（`http://127.0.0.1:4197/?lang=zh-TW`）：Console / Page Error = **0**；`390×844`、`844×390`、`1280×800` 皆 **0px 水平溢位**，出拳圖示／圓盤／防偷窺輪換／`localStorage` 持久化／同機雙人遮罩／結算頁／說明連結全數通過。
-- 待實機驗證項目：iOS Safari / Android Chrome 主畫面實機觸控滑動與雙人面對面 WebRTC 實測。
+- 無頭 Edge CDP 煙霧測試（涵蓋 `1280×800`、`390×844` 中／英文、`844×390` 橫向、`file:///.../offline.html`）：**9 / 9 PASS**（0 `console.error`、0 `pageerror`、0 HTTP≥400、0 水平溢位；確認 `v005`、Open Graph、`?`/`Esc` 快捷鍵、R053 分享降級複製乾淨網址＋1.8s 不擠動版面 Toast、`rps_prefs` `schemaVersion: 1` 重整還原、損毀 JSON 降級、單人 BO1 至結算卡與 `#shareProofBtn`、離線單檔同機雙人遮罩與 `unhandledrejection` 錯誤逃生出口）。
+- 待實機驗證項目：iOS Safari / Android Chrome 主畫面安裝、實體觸控滑動與雙人面對面 WebRTC 實測。
 
 ## 常用指令
 ```powershell
@@ -32,11 +37,10 @@ node .\tools\prepare-preview.mjs
 node --test .\tools\verify.mjs .\tests\rps.test.mjs
 node .\tools\audit-rps.mjs; node .\tools\audit-mutation.mjs
 node .\tools\preview.mjs 4173
-node .\tools\publish.mjs
 ```
 
 ## 發布與正式網址
 - **GitHub 儲存庫**：`https://github.com/peterkuo/rock-paper-scissors`（分支 `main`）
 - **正式網址**：`https://peterkuo.github.io/rock-paper-scissors/`
-- **公開目錄**：`https://peterkuo.github.io/webApps/`
+- **公開目錄**：`https://peterkuo.github.io/webApps/`（本次依協調者安排未改寫公開清單，待批次同步）
 - **統計**：GoatCounter（`taione`，僅計正式站 `/rock-paper-scissors/`，離線與預覽不計數）。

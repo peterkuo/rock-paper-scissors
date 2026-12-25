@@ -188,7 +188,13 @@ const messages = {
     "flavorHandicapWin": "Beat the handicap odds — epic comeback!",
     "autoRotateLabel": "Auto-shuffle",
     "rotateMovesBtn": "Rotate",
-    "moreApps": "View other apps by TaiOne ↗"
+    "moreApps": "View other apps by TaiOne ↗",
+    "shareAppBtn": "Share app",
+    "shareProofBtn": "Share",
+    "copiedShareLink": "Share link copied.",
+    "unexpectedError": "Something went wrong. You can reload or reset settings.",
+    "reloadAppBtn": "Reload",
+    "resetSettingsBtn": "Reset settings"
   },
   "zh-TW": {
     "name": "繁體中文",
@@ -377,7 +383,13 @@ const messages = {
     "flavorHandicapWin": "頂著讓分壓力逆轉獲勝！",
     "autoRotateLabel": "自動輪換",
     "rotateMovesBtn": "輪換位置",
-    "moreApps": "查看 TaiOne 的其他應用程式 ↗"
+    "moreApps": "查看 TaiOne 的其他應用程式 ↗",
+    "shareAppBtn": "分享給朋友",
+    "shareProofBtn": "分享",
+    "copiedShareLink": "已複製分享連結。",
+    "unexpectedError": "發生未預期的錯誤，可重新載入或重設設定。",
+    "reloadAppBtn": "重新載入",
+    "resetSettingsBtn": "重設設定"
   },
   "zh-CN": {
     "name": "简体中文",
@@ -566,7 +578,13 @@ const messages = {
     "flavorHandicapWin": "顶着让分压力逆转获胜！",
     "autoRotateLabel": "自动轮换",
     "rotateMovesBtn": "轮换位置",
-    "moreApps": "查看 TaiOne 的其他应用 ↗"
+    "moreApps": "查看 TaiOne 的其他应用 ↗",
+    "shareAppBtn": "分享给朋友",
+    "shareProofBtn": "分享",
+    "copiedShareLink": "已复制分享链接。",
+    "unexpectedError": "发生未预期的错误，可重新加载或重置设置。",
+    "reloadAppBtn": "重新加载",
+    "resetSettingsBtn": "重置设置"
   },
   "ja": {
     "name": "日本語",
@@ -755,7 +773,13 @@ const messages = {
     "flavorHandicapWin": "Beat the handicap odds — epic comeback!",
     "autoRotateLabel": "自動シャッフル",
     "rotateMovesBtn": "位置を回転",
-    "moreApps": "TaiOne の他のアプリを見る ↗"
+    "moreApps": "TaiOne の他のアプリを見る ↗",
+    "shareAppBtn": "アプリを共有",
+    "shareProofBtn": "共有",
+    "copiedShareLink": "共有リンクをコピーしました。",
+    "unexpectedError": "予期しないエラーが発生しました。再読み込みか設定リセットをお試しください。",
+    "reloadAppBtn": "再読み込み",
+    "resetSettingsBtn": "設定をリセット"
   },
   "ko": {
     "name": "한국어",
@@ -944,7 +968,13 @@ const messages = {
     "flavorHandicapWin": "Beat the handicap odds — epic comeback!",
     "autoRotateLabel": "자동 섞기",
     "rotateMovesBtn": "위치 회전",
-    "moreApps": "TaiOne의 다른 앱 보기 ↗"
+    "moreApps": "TaiOne의 다른 앱 보기 ↗",
+    "shareAppBtn": "앱 공유",
+    "shareProofBtn": "공유",
+    "copiedShareLink": "공유 링크를 복사했습니다.",
+    "unexpectedError": "예기치 않은 오류가 발생했습니다. 새로고침하거나 설정을 초기화할 수 있습니다.",
+    "reloadAppBtn": "새로고침",
+    "resetSettingsBtn": "설정 초기화"
   },
   "es": {
     "name": "Español",
@@ -1133,7 +1163,13 @@ const messages = {
     "flavorHandicapWin": "Beat the handicap odds — epic comeback!",
     "autoRotateLabel": "Mezcla automática",
     "rotateMovesBtn": "Rotar",
-    "moreApps": "Ver otras apps de TaiOne ↗"
+    "moreApps": "Ver otras apps de TaiOne ↗",
+    "shareAppBtn": "Compartir app",
+    "shareProofBtn": "Compartir",
+    "copiedShareLink": "Enlace copiado.",
+    "unexpectedError": "Ocurrió un error inesperado. Puedes recargar o restablecer ajustes.",
+    "reloadAppBtn": "Recargar",
+    "resetSettingsBtn": "Restablecer ajustes"
   },
   "pt": {
     "name": "Português",
@@ -1322,7 +1358,13 @@ const messages = {
     "flavorHandicapWin": "Beat the handicap odds — epic comeback!",
     "autoRotateLabel": "Embaralhar auto",
     "rotateMovesBtn": "Girar",
-    "moreApps": "Ver outros apps de TaiOne ↗"
+    "moreApps": "Ver outros apps de TaiOne ↗",
+    "shareAppBtn": "Compartilhar app",
+    "shareProofBtn": "Compartilhar",
+    "copiedShareLink": "Link copiado.",
+    "unexpectedError": "Ocorreu um erro inesperado. Você pode recarregar ou redefinir configurações.",
+    "reloadAppBtn": "Recarregar",
+    "resetSettingsBtn": "Redefinir configurações"
   },
   "fr": {
     "name": "Français",
@@ -1511,7 +1553,13 @@ const messages = {
     "flavorHandicapWin": "Beat the handicap odds — epic comeback!",
     "autoRotateLabel": "Mélange auto",
     "rotateMovesBtn": "Pivoter",
-    "moreApps": "Voir les autres apps de TaiOne ↗"
+    "moreApps": "Voir les autres apps de TaiOne ↗",
+    "shareAppBtn": "Partager l’app",
+    "shareProofBtn": "Partager",
+    "copiedShareLink": "Lien de partage copié.",
+    "unexpectedError": "Une erreur inattendue est survenue. Vous pouvez recharger ou réinitialiser.",
+    "reloadAppBtn": "Recharger",
+    "resetSettingsBtn": "Réinitialiser"
   },
   "de": {
     "name": "Deutsch",
@@ -1700,7 +1748,13 @@ const messages = {
     "flavorHandicapWin": "Beat the handicap odds — epic comeback!",
     "autoRotateLabel": "Auto-Mischen",
     "rotateMovesBtn": "Drehen",
-    "moreApps": "Weitere Apps von TaiOne ansehen ↗"
+    "moreApps": "Weitere Apps von TaiOne ansehen ↗",
+    "shareAppBtn": "App teilen",
+    "shareProofBtn": "Teilen",
+    "copiedShareLink": "Teilen-Link kopiert.",
+    "unexpectedError": "Ein unerwarteter Fehler ist aufgetreten. Neu laden oder zurücksetzen.",
+    "reloadAppBtn": "Neu laden",
+    "resetSettingsBtn": "Einstellungen zurücksetzen"
   },
   "it": {
     "name": "Italiano",
@@ -1889,7 +1943,13 @@ const messages = {
     "flavorHandicapWin": "Beat the handicap odds — epic comeback!",
     "autoRotateLabel": "Mescola auto",
     "rotateMovesBtn": "Ruota",
-    "moreApps": "Vedi altre app di TaiOne ↗"
+    "moreApps": "Vedi altre app di TaiOne ↗",
+    "shareAppBtn": "Condividi app",
+    "shareProofBtn": "Condividi",
+    "copiedShareLink": "Link copiato.",
+    "unexpectedError": "Errore imprevisto. Puoi ricaricare o ripristinare le impostazioni.",
+    "reloadAppBtn": "Ricarica",
+    "resetSettingsBtn": "Ripristina impostazioni"
   },
   "ru": {
     "name": "Русский",
@@ -2078,7 +2138,13 @@ const messages = {
     "flavorHandicapWin": "Beat the handicap odds — epic comeback!",
     "autoRotateLabel": "Авто-перемеш.",
     "rotateMovesBtn": "Сдвинуть",
-    "moreApps": "Другие приложения TaiOne ↗"
+    "moreApps": "Другие приложения TaiOne ↗",
+    "shareAppBtn": "Поделиться",
+    "shareProofBtn": "Поделиться",
+    "copiedShareLink": "Ссылка скопирована.",
+    "unexpectedError": "Произошла ошибка. Можно перезагрузить или сбросить настройки.",
+    "reloadAppBtn": "Перезагрузить",
+    "resetSettingsBtn": "Сбросить настройки"
   },
   "tr": {
     "name": "Türkçe",
@@ -2267,7 +2333,13 @@ const messages = {
     "flavorHandicapWin": "Beat the handicap odds — epic comeback!",
     "autoRotateLabel": "Oto karıştır",
     "rotateMovesBtn": "Döndür",
-    "moreApps": "TaiOne diğer uygulamalarını gör ↗"
+    "moreApps": "TaiOne diğer uygulamalarını gör ↗",
+    "shareAppBtn": "Uygulamayı paylaş",
+    "shareProofBtn": "Paylaş",
+    "copiedShareLink": "Paylaşım bağlantısı kopyalandı.",
+    "unexpectedError": "Beklenmeyen bir hata oluştu. Yenileyebilir veya ayarları sıfırlayabilirsiniz.",
+    "reloadAppBtn": "Yeniden yükle",
+    "resetSettingsBtn": "Ayarları sıfırla"
   },
   "ar": {
     "name": "العربية",
@@ -2456,7 +2528,13 @@ const messages = {
     "flavorHandicapWin": "Beat the handicap odds — epic comeback!",
     "autoRotateLabel": "خلط تلقائي",
     "rotateMovesBtn": "تدوير",
-    "moreApps": "عرض تطبيقات TaiOne الأخرى ↗"
+    "moreApps": "عرض تطبيقات TaiOne الأخرى ↗",
+    "shareAppBtn": "مشاركة التطبيق",
+    "shareProofBtn": "مشاركة",
+    "copiedShareLink": "تم نسخ رابط المشاركة.",
+    "unexpectedError": "حدث خطأ غير متوقع. يمكنك إعادة التحميل أو إعادة ضبط الإعدادات.",
+    "reloadAppBtn": "إعادة التحميل",
+    "resetSettingsBtn": "إعادة ضبط الإعدادات"
   },
   "hi": {
     "name": "हिन्दी",
@@ -2645,7 +2723,13 @@ const messages = {
     "flavorHandicapWin": "Beat the handicap odds — epic comeback!",
     "autoRotateLabel": "ऑटो शफ़ल",
     "rotateMovesBtn": "घुमाएँ",
-    "moreApps": "TaiOne के अन्य ऐप देखें ↗"
+    "moreApps": "TaiOne के अन्य ऐप देखें ↗",
+    "shareAppBtn": "ऐप साझा करें",
+    "shareProofBtn": "साझा करें",
+    "copiedShareLink": "साझा लिंक कॉपी किया गया।",
+    "unexpectedError": "कुछ गलत हो गया। आप पुनः लोड कर सकते हैं या सेटिंग्स रीसेट कर सकते हैं।",
+    "reloadAppBtn": "पुनः लोड करें",
+    "resetSettingsBtn": "सेटिंग्स रीसेट करें"
   },
   "bn": {
     "name": "বাংলা",
@@ -2834,7 +2918,13 @@ const messages = {
     "flavorHandicapWin": "Beat the handicap odds — epic comeback!",
     "autoRotateLabel": "অটো শাফল",
     "rotateMovesBtn": "ঘোরান",
-    "moreApps": "TaiOne-এর অন্যান্য অ্যাপ দেখুন ↗"
+    "moreApps": "TaiOne-এর অন্যান্য অ্যাপ দেখুন ↗",
+    "shareAppBtn": "অ্যাপ শেয়ার করুন",
+    "shareProofBtn": "শেয়ার",
+    "copiedShareLink": "শেয়ার লিংক কপি হয়েছে।",
+    "unexpectedError": "অপ্রত্যাশিত ত্রুটি হয়েছে। রিলোড বা সেটিংস রিসেট করুন।",
+    "reloadAppBtn": "রিলোড",
+    "resetSettingsBtn": "সেটিংস রিসেট"
   },
   "id": {
     "name": "Bahasa Indonesia",
@@ -3023,7 +3113,13 @@ const messages = {
     "flavorHandicapWin": "Beat the handicap odds — epic comeback!",
     "autoRotateLabel": "Acak otomatis",
     "rotateMovesBtn": "Putar",
-    "moreApps": "Lihat aplikasi TaiOne lainnya ↗"
+    "moreApps": "Lihat aplikasi TaiOne lainnya ↗",
+    "shareAppBtn": "Bagikan aplikasi",
+    "shareProofBtn": "Bagikan",
+    "copiedShareLink": "Tautan berbagi disalin.",
+    "unexpectedError": "Terjadi kesalahan tak terduga. Muat ulang atau atur ulang setelan.",
+    "reloadAppBtn": "Muat ulang",
+    "resetSettingsBtn": "Atur ulang setelan"
   },
   "vi": {
     "name": "Tiếng Việt",
@@ -3212,7 +3308,13 @@ const messages = {
     "flavorHandicapWin": "Beat the handicap odds — epic comeback!",
     "autoRotateLabel": "Tự động đảo",
     "rotateMovesBtn": "Xoay vị trí",
-    "moreApps": "Xem các ứng dụng khác của TaiOne ↗"
+    "moreApps": "Xem các ứng dụng khác của TaiOne ↗",
+    "shareAppBtn": "Chia sẻ ứng dụng",
+    "shareProofBtn": "Chia sẻ",
+    "copiedShareLink": "Đã sao chép liên kết chia sẻ.",
+    "unexpectedError": "Đã xảy ra lỗi ngoài ý muốn. Bạn có thể tải lại hoặc đặt lại cài đặt.",
+    "reloadAppBtn": "Tải lại",
+    "resetSettingsBtn": "Đặt lại cài đặt"
   },
   "th": {
     "name": "ไทย",
@@ -3401,7 +3503,13 @@ const messages = {
     "flavorHandicapWin": "Beat the handicap odds — epic comeback!",
     "autoRotateLabel": "สลับอัตโนมัติ",
     "rotateMovesBtn": "หมุนตำแหน่ง",
-    "moreApps": "ดูแอปอื่นของ TaiOne ↗"
+    "moreApps": "ดูแอปอื่นของ TaiOne ↗",
+    "shareAppBtn": "แชร์แอป",
+    "shareProofBtn": "แชร์",
+    "copiedShareLink": "คัดลอกลิงก์แชร์แล้ว",
+    "unexpectedError": "เกิดข้อผิดพลาดที่ไม่คาดคิด คุณสามารถโหลดใหม่หรือรีเซ็ตการตั้งค่าได้",
+    "reloadAppBtn": "โหลดใหม่",
+    "resetSettingsBtn": "รีเซ็ตการตั้งค่า"
   }
 };
 

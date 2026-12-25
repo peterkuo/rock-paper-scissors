@@ -2,7 +2,10 @@
 
 // Adapt this guard when replacing the counter. Preserve any work in progress.
 function canApplyUpdate() {
-  return count === 0;
+  if (typeof window !== 'undefined' && typeof window.rpsCanApplyUpdate === 'function') {
+    return window.rpsCanApplyUpdate();
+  }
+  return typeof count !== 'undefined' ? count === 0 : true;
 }
 
 const installedMode = navigator.standalone === true ||

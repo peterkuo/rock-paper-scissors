@@ -4,11 +4,78 @@
   const E = RPSEngine;
   const PVP = typeof RPSP2P !== 'undefined' ? RPSP2P : null;
   const PUBLIC_URL = 'https://peterkuo.github.io/rock-paper-scissors/';
+  const PREFS_KEY = 'rps_prefs';
+  const PREFS_SCHEMA = 1;
   const LANG_KEY = 'rps_lang';
   const NAME_KEY = 'rps_nickname';
   const AUTO_ROTATE_KEY = 'rps_auto_rotate';
   const SVG_NS = 'http://www.w3.org/2000/svg';
   const el = id => document.getElementById(id);
+
+  // --- Safe Versioned Preferences Store ---
+  function readPrefs() {
+    const defaults = { schemaVersion: PREFS_SCHEMA, lang: null, nickname: '', autoRotate: true };
+    try {
+      const raw = localStorage.getItem(PREFS_KEY);
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        if (parsed && typeof parsed === 'object' && parsed.schemaVersion === PREFS_SCHEMA) {
+          return {
+            schemaVersion: PREFS_SCHEMA,
+            lang: matchLanguage(parsed.lang) || null,
+            nickname: typeof parsed.nickname === 'string' ? parsed.nickname.trim().slice(0, 24) : '',
+            autoRotate: parsed.autoRotate !== false
+          };
+        }
+      }
+    } catch {}
+    const migrated = { ...defaults };
+    try {
+      const oldLang = localStorage.getItem(LANG_KEY);
+      if (oldLang) migrated.lang = matchLanguage(oldLang) || null;
+      const oldName = localStorage.getItem(NAME_KEY);
+      if (oldName) migrated.nickname = oldName.trim().slice(0, 24);
+      const oldRot = localStorage.getItem(AUTO_ROTATE_KEY);
+      if (oldRot === '0') migrated.autoRotate = false;
+    } catch {}
+    return migrated;
+  }
+
+  let prefs = readPrefs();
+
+  function savePrefs(patch) {
+    prefs = { ...prefs, ...patch, schemaVersion: PREFS_SCHEMA };
+    try {
+      localStorage.setItem(PREFS_KEY, JSON.stringify(prefs));
+    } catch {}
+  }
+
+  function clearAllPrefs() {
+    prefs = { schemaVersion: PREFS_SCHEMA, lang: null, nickname: '', autoRotate: true };
+    try {
+      localStorage.removeItem(PREFS_KEY);
+      localStorage.removeItem(LANG_KEY);
+      localStorage.removeItem(NAME_KEY);
+      localStorage.removeItem(AUTO_ROTATE_KEY);
+    } catch {}
+  }
+
+  // --- Global Error Escape Hatch ---
+  let errorShown = false;
+  function showErrorEscapeHatch() {
+    if (errorShown) return;
+    errorShown = true;
+    const banner = el('errorBanner');
+    if (banner) banner.hidden = false;
+  }
+  window.addEventListener('error', ev => {
+    const msg = ev && typeof ev.message === 'string' ? ev.message : '';
+    if (msg.includes('ResizeObserver loop')) return;
+    showErrorEscapeHatch();
+  });
+  window.addEventListener('unhandledrejection', () => {
+    showErrorEscapeHatch();
+  });
 
   // --- Minimalist Line-Art SVG Icons (Zero Emoji Dependency) ---
   function svgEl(tag, attrs = {}) {
@@ -133,7 +200,7 @@
   let langChoice = null;
   try {
     const qLang = new URLSearchParams(location.search).get('lang');
-    langChoice = matchLanguage(qLang) || matchLanguage(localStorage.getItem(LANG_KEY)) || null;
+    langChoice = matchLanguage(qLang) || prefs.lang || null;
   } catch {}
   const currentLang = () => langChoice || detectLanguage(navigator.languages, navigator.language);
   const T = () => messages[currentLang()] || messages.en;
@@ -169,11 +236,7 @@
   let localHostPick = null;
 
   // Anti-peek horizontal slot rotation state
-  let autoRotate = true;
-  try {
-    const savedRot = localStorage.getItem(AUTO_ROTATE_KEY);
-    if (savedRot === '0') autoRotate = false;
-  } catch {}
+  let autoRotate = prefs.autoRotate !== false;
   let slotOrder = ['scissors', 'rock', 'paper'];
   let isRotating = false;
   let rotateGuardTimer = null;
@@ -347,8 +410,28 @@
       setTimeout(() => {
         try { if (typeof toast.hidePopover === 'function' && toast.matches(':popover-open')) toast.hidePopover(); } catch {}
         toast.hidden = true;
-      }, 200);
-    }, 2400);
+      }, 180);
+    }, 1800);
+  }
+
+  function cleanShareUrl() {
+    if (location.protocol === 'http:' || location.protocol === 'https:') {
+      return `${location.origin}${location.pathname}`;
+    }
+    return PUBLIC_URL;
+  }
+
+  async function shareContent(payload, anchorEl = null) {
+    const url = payload && payload.url ? payload.url : cleanShareUrl();
+    if (typeof navigator.share === 'function') {
+      try {
+        await navigator.share({ ...payload, url });
+        return;
+      } catch (err) {
+        if (err && err.name === 'AbortError') return;
+      }
+    }
+    await copyText(url, T().copiedShareLink, anchorEl);
   }
 
   async function copyText(text, okMsg, anchorEl = null) {
@@ -1920,7 +2003,7 @@
   el('presetFormalBtn').onclick = () => setFormalMode(true);
 
   el('nicknameInput').oninput = () => {
-    try { localStorage.setItem(NAME_KEY, el('nicknameInput').value.trim().slice(0, 24)); } catch {}
+    savePrefs({ nickname: el('nicknameInput').value.trim().slice(0, 24) });
   };
   el('formatSelect').onchange = () => syncFormVisibility(true);
   el('customTargetInput').oninput = () => syncFormVisibility(true);
@@ -1963,7 +2046,7 @@
     const val = el('agreeGuestNameInput').value.trim().slice(0, 24);
     pendingNames.guestName = val;
     el('nicknameInput').value = val;
-    try { localStorage.setItem(NAME_KEY, val); } catch {}
+    savePrefs({ nickname: val });
     renderAgreementView(false);
   };
   el('agreeAcceptBtn').onclick = () => {
@@ -2000,7 +2083,7 @@
   if (el('autoRotateToggle')) {
     el('autoRotateToggle').onclick = () => {
       autoRotate = !autoRotate;
-      try { localStorage.setItem(AUTO_ROTATE_KEY, autoRotate ? '1' : '0'); } catch {}
+      savePrefs({ autoRotate });
       syncAutoRotateUi();
     };
   }
@@ -2037,9 +2120,15 @@
     if (roundState && roundState.myDraft) lockMyMove(roundState.myDraft, false);
   };
   document.addEventListener('keydown', ev => {
-    if (el('viewArena').hidden || el('movePicker').hidden || document.querySelector('dialog[open]')) return;
     const tag = ev.target && ev.target.tagName;
     if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
+    const dlg = document.querySelector('dialog');
+    if (ev.key === '?' && !ev.ctrlKey && !ev.metaKey && !ev.altKey && dlg && !dlg.open) {
+      ev.preventDefault();
+      dlg.showModal();
+      return;
+    }
+    if (el('viewArena').hidden || el('movePicker').hidden || (dlg && dlg.open)) return;
     if (isRotating || !roundState || roundState.myLocked || roundState.settled || disconnectKind || forfeitPending) return;
     if (ev.key === '1') { roundState.myDraft = slotOrder[0]; renderStage(); }
     else if (ev.key === '2') { roundState.myDraft = slotOrder[1]; renderStage(); }
@@ -2122,6 +2211,31 @@
 
   el('downloadProofBtn').onclick = downloadProofPng;
   el('copyProofBtn').onclick = () => copyText(buildProofPlainText(), T().copiedProof, el('copyProofBtn'));
+  if (el('shareAppBtn')) {
+    el('shareAppBtn').onclick = () => shareContent({
+      title: T().appTitle,
+      text: T().tagline,
+      url: cleanShareUrl()
+    }, el('shareAppBtn'));
+  }
+  if (el('shareProofBtn')) {
+    el('shareProofBtn').onclick = () => {
+      const text = match
+        ? `${T().appTitle} — ${displayHostName()} ${match.hostWins}:${match.guestWins} ${displayGuestName()}`
+        : T().tagline;
+      shareContent({ title: T().appTitle, text, url: cleanShareUrl() }, el('shareProofBtn'));
+    };
+  }
+  if (el('errorReloadBtn')) {
+    el('errorReloadBtn').onclick = () => history.go(0);
+  }
+  if (el('errorResetBtn')) {
+    el('errorResetBtn').onclick = () => {
+      clearAllPrefs();
+      history.go(0);
+    };
+  }
+  window.rpsCanApplyUpdate = () => !match;
   el('rematchProofBtn').onclick = () => {
     if (isSpectator || !match) return;
     if (sessionMode === 'online' && pvpSession && pvpConnected) {
@@ -2167,6 +2281,7 @@
     el('nicknameInput').placeholder = t.nicknamePlaceholder;
     el('localGuestName').placeholder = t.defaultPlayer2;
     el('stakesInput').placeholder = t.stakesPlaceholder;
+    if (el('rotateMovesBtn')) el('rotateMovesBtn').setAttribute('title', t.rotateMovesBtn);
     if (match) {
       updateScoreboard();
       renderStage();
@@ -2176,10 +2291,7 @@
 
   languageEl.onchange = () => {
     langChoice = matchLanguage(languageEl.value);
-    try {
-      if (langChoice) localStorage.setItem(LANG_KEY, langChoice);
-      else localStorage.removeItem(LANG_KEY);
-    } catch {}
+    savePrefs({ lang: langChoice });
     if (location.protocol !== 'file:') {
       const u = new URL(location.href);
       u.searchParams.delete('lang');
@@ -2191,10 +2303,7 @@
   el('help').onclick = () => helpDialog.showModal();
 
   // --- Boot ---
-  try {
-    const savedName = localStorage.getItem(NAME_KEY);
-    if (savedName) el('nicknameInput').value = savedName;
-  } catch {}
+  if (prefs.nickname) el('nicknameInput').value = prefs.nickname;
   syncAutoRotateUi();
   syncFormVisibility();
   translate();
