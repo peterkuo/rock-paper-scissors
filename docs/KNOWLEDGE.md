@@ -55,3 +55,4 @@
 > 日常討論拍板、解坑、換題、收尾或點名記錄時自動追加於此；滿 10 則、超過 180 行、滿 30 天或里程碑完成時壓縮上移並清空。
 
 - `2026-12-25`｜完成 `v005` R2 規範全面升級、四層知識庫建置、R053 分享鈕（18 語系）、Design Tokens 與 WCAG AA 對比／44px 觸控區強化、錯誤逃生出口、`schemaVersion: 1` 儲存、`site.js` `canApplyUpdate` 修復、GitHub Actions CI 與 `tools/smoke.mjs`、封存 `v004`。
+- `2026-12-26`｜完成 `v006` 依 `docs/REVIEW.md` Top 3 修繕：手機直向壓縮為橫向三欄精簡舞台（`68px` 圓盤免捲動出拳）、快速猜拳依 `requiresAgreement` 跳過合約頁、認輸／離開鍵 3 秒兩段式防誤觸、全站與 PNG 清零 UI Emoji 改細線 SVG／Canvas、隱藏舞台常駐 SHA 與將自動洗牌移入「？」、結算分享支援 Web Share `files` 直傳 PNG（18 語系同步）。

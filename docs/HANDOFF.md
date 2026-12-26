@@ -4,7 +4,21 @@
 - **防作弊猜拳（Anti-Cheat Rock Paper Scissors）**：零依賴、純靜態離線可用之 SHA-256 Commit-Reveal P2P 猜拳工具，支援 QR Code 開房、快速猜拳／正式約定（讓分、限時、賭注條款）、同機雙人交接遮罩、單人練習、觀戰與 PNG 結算證明卡。
 - **適用裝置**：全裝置（手機直向／橫向優先，兼顧平板與桌面滑鼠／鍵盤）。無須實體鍵盤與 Siri 捷徑；多份主畫面安裝無特殊需求。
 
-## 當前版本與 v005 重點更新（2026-12-25）
+## 當前版本與 v006 重點更新（2026-12-26）
+- **目前版本**：`v006`（依 `docs/REVIEW.md` 完成 Top 3 與關鍵 Bug 校準，並重建離線單檔 `offline.html`）。
+- **手機直向熱區壓縮（#viewArena）**：`<720px` 直向螢幕改為緊湊橫向三欄舞台（`self | VS | opp`，`.hand-orb` 縮小至 `68×68px`），讓比分、雙方狀態、出拳網格（`#moveGrid`）與鎖定鍵（`#lockMoveBtn`）在 `390×844` 首屏內免捲動即可完成操作。
+- **快速猜拳真一鍵開戰**：`startOnlineHost` 與 `handleOnlineMessage` 改依 `E.requiresAgreement(pendingContract)` 分流；「快速猜拳」模式連線後直接帶 `autoStart` 進入 `#viewArena` 跳過 `#viewAgree` 合約頁（並支援房客暱稱同步），僅「正式約定（BoN／限時／讓分／賭注）」顯示合約確認頁。
+- **高風險破壞鍵兩段式防誤觸**：`#forfeitBtn`（認輸）與 `#leaveArenaBtn`（離開）改為 3 秒兩段式確認（首次點擊切換為「確定認輸？」／「確定離開？」並套用 `.is-armed` 高亮，3 秒內再點才執行），18 語系同步補齊 `confirmForfeitBtn`、`confirmLeaveBtn` 與 `kbHint`。
+- **清零殘留 UI Emoji 與介面去雜訊**：將 `#presetQuickBtn`、`#presetFormalBtn`、`.trust-pill`、`#lockMoveBtn`、`#timerPill`、`#joinPreviewBanner`、`#proofVerifyFoot`、PNG 結算畫布及全部 18 語系文案中的 `⚡⚖️🔒⏱⚔️🏆⚠️⏳👀` 全面替換為統一細線 SVG／Canvas 向量繪製；移除舞台常駐 `#selfCommitTag`/`#oppCommitTag`（SHA-256 指紋收整於 `#verifyBadge` 點擊展開）；將 `#autoRotateToggle` 移入「？」說明視窗，桌面出拳列補上低調鍵盤提示 `1–3 · ← → · Enter`；單人練習分頁隱藏 `#nicknameRow`；`#joinCodeInput` 補上 `Enter` 送出監聽。
+- **結算圖直傳分享（Web Share Level 2 `files`）**：抽出共用 `renderProofCanvasBlob()`，`#shareProofBtn` 優先檢查 `navigator.canShare({ files: [file] })` 直接分享含紅印與小 QR Code 之 PNG 圖檔，不支援時平滑降級為純文字＋乾淨網址分享。
+- **驗證與測試結果（v006）**：
+  - `node --test tools/verify.mjs tests/rps.test.mjs`：**22 / 22 PASS**
+  - `node tools/audit-rps.mjs`：**11 / 11 PASS**
+  - `node tools/audit-mutation.mjs`：**12 / 12 KILLED (100%)**
+  - `node C:\projects\webApp\webapp-kit\tools\stability-lint.mjs rock-paper-scissors`：**PASS（0 error, 0 warn）**
+  - `node C:\projects\webApp\webapp-kit\tools\stability-smoke.mjs rock-paper-scissors`：**PASS（5/5 gates）**
+
+## 前版紀錄（v005｜2026-12-25）
 - **目前版本**：`v005`（已封存 `v004` 至 `history/v004.html` 與 `history/index.json`；對齊 `webapp-kit` `d6540e5` 最新規範）。
 - **四層知識庫與交接規範**：新建 [docs/KNOWLEDGE.md](./KNOWLEDGE.md)（願景／憲法／真人原話 → 技術真相與決策依據 → 核心決策與踩坑 → 近期收件區，壓縮 ≤ 150 行），同步對齊 [AGENTS.md](../AGENTS.md)。
 - **R053 分享按鈕（`main` 歸類）**：本工具屬成果／互動／帶參數型，於**大廳底部**（`.lobby-share-row` `#shareAppBtn`）與**結算證明卡**（`.proof-actions` `#shareProofBtn`）新增分享按鈕，優先呼叫 `navigator.share`，不支援時降級複製乾淨正式網址（不含 `?room=` 或 `#` 私密參數）並顯示約 `1.8s`、不擠動版面的 `fixed` Toast；18 語系全數補齊 6 條新文案（`shareAppBtn`、`shareProofBtn`、`copiedShareLink`、`unexpectedError`、`reloadAppBtn`、`resetSettingsBtn`）。

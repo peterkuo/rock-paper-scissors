@@ -45,6 +45,7 @@ html, body { margin: 0; padding: 0; background: var(--bg); color: var(--ink); fo
 }
 .app.is-arena {
   max-width: 560px;
+  gap: 8px;
 }
 
 .topbar {
@@ -176,6 +177,10 @@ input[type="text"], input[type="number"], select {
 .tagline { margin: 0; font-size: 0.92rem; color: var(--muted); text-align: center; font-weight: 500; }
 .preset-bar { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }
 .preset-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
   min-height: var(--tap-min);
   padding: 6px 10px;
   border-radius: 10px;
@@ -254,6 +259,8 @@ input[type="text"], input[type="number"], select {
 .btn-secondary { background: var(--surface-2); color: var(--ink); border-color: var(--line); }
 .btn-ghost { background: transparent; color: var(--muted); border-color: var(--line); }
 .btn-danger-ghost { background: transparent; color: var(--lose); border-color: #e6c2bf; }
+.btn-danger-ghost.is-armed { background: var(--lose); color: #fff; border-color: var(--lose); }
+.btn-ghost.is-armed { background: #fdf3e1; color: var(--warn); border-color: #e7cfa8; }
 .btn-full { width: 100%; }
 .btn-row { display: flex; gap: 8px; flex-wrap: wrap; }
 .btn-row > button { flex: 1 1 0; min-width: 110px; }
@@ -312,9 +319,12 @@ input[type="text"], input[type="number"], select {
   border-radius: 12px;
   background: var(--surface-2);
 }
-.trust-pill summary { cursor: pointer; font-weight: 600; color: var(--accent); min-height: var(--tap-min); display: flex; align-items: center; }
+.trust-pill summary { cursor: pointer; font-weight: 600; color: var(--accent); min-height: var(--tap-min); display: flex; align-items: center; gap: 6px; }
 .trust-steps { margin: 0 0 10px; padding-inline-start: 20px; display: grid; gap: 4px; }
 .invite-preview {
+  display: flex;
+  align-items: center;
+  gap: 6px;
   margin: 0;
   padding: 10px 12px;
   border-radius: 10px;
@@ -361,12 +371,12 @@ input[type="text"], input[type="number"], select {
 .agree-fp code { overflow-wrap: anywhere; }
 
 /* Arena Scoreboard */
-.scoreboard-card { padding: 12px 14px; gap: 8px; }
+.scoreboard-card { padding: 10px 14px; gap: 6px; }
 .score-row { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 8px; }
 .score-side { display: grid; gap: 2px; min-width: 0; }
 .score-side.is-right { text-align: end; }
-.score-name { font-size: 0.84rem; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.score-num { font-size: 1.55rem; line-height: 1.1; color: var(--ink); font-variant-numeric: tabular-nums; }
+.score-name { font-size: 0.82rem; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.score-num { font-size: 1.45rem; line-height: 1.1; color: var(--ink); font-variant-numeric: tabular-nums; }
 .score-mid { display: grid; justify-items: center; gap: 4px; }
 .score-target { font-size: 0.78rem; font-weight: 600; color: var(--accent); background: var(--surface-2); padding: 3px 10px; border-radius: 999px; }
 .conn-badge { font-size: 0.74rem; color: var(--win); font-weight: 600; }
@@ -395,40 +405,47 @@ input[type="text"], input[type="number"], select {
 /* Battle Stage */
 .arena-main {
   display: grid;
-  gap: 12px;
+  gap: 8px;
 }
 .arena-left, .arena-right {
   display: grid;
-  gap: 10px;
+  gap: 8px;
   min-width: 0;
 }
 .stage-card {
   position: relative;
   display: grid;
-  gap: 8px;
-  padding: 12px 14px;
+  grid-template-columns: minmax(0, 1fr) minmax(84px, 0.78fr) minmax(0, 1fr);
+  align-items: center;
+  gap: 6px;
+  padding: 10px;
 }
+.fighter-slot.is-self { order: 1; }
+.stage-center { order: 2; }
+.fighter-slot.is-opp { order: 3; }
 .fighter-slot {
   display: grid;
   justify-items: center;
-  gap: 6px;
-  padding: 8px 10px;
-  border-radius: 14px;
+  gap: 4px;
+  padding: 6px 4px;
+  border-radius: 12px;
   background: var(--bg);
+  min-width: 0;
 }
 .fighter-head {
   width: 100%;
   display: flex;
-  justify-content: space-between;
+  flex-direction: column;
   align-items: center;
-  gap: 8px;
-  font-size: 0.84rem;
+  text-align: center;
+  gap: 1px;
+  font-size: 0.78rem;
 }
-.fighter-name { font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.fighter-status { color: var(--muted); flex-shrink: 0; }
+.fighter-name { font-weight: 600; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.fighter-status { color: var(--muted); font-size: 0.74rem; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .hand-orb {
-  width: 104px;
-  height: 104px;
+  width: 68px;
+  height: 68px;
   border-radius: 50%;
   background: var(--surface);
   border: 2px solid var(--line);
@@ -438,8 +455,8 @@ input[type="text"], input[type="number"], select {
   transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.2s ease, background-color 0.2s ease, color 0.2s ease;
 }
 .hand-orb .rps-svg {
-  width: 62px;
-  height: 62px;
+  width: 40px;
+  height: 40px;
   display: block;
 }
 .hand-orb.is-pending { border-color: #b7cec3; color: var(--accent); background: #f3f8f5; }
@@ -496,17 +513,20 @@ input[type="text"], input[type="number"], select {
 .stage-center { display: grid; justify-items: center; gap: 4px; padding: 2px 0; }
 .round-badge { font-size: 0.78rem; color: var(--muted); font-weight: 600; font-variant-numeric: tabular-nums; }
 .timer-pill {
-  font-size: 0.9rem;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 0.86rem;
   font-weight: 700;
   color: var(--warn);
   background: #fdf3e1;
   border: 1px solid #eccf9d;
-  padding: 2px 12px;
+  padding: 2px 10px;
   border-radius: 999px;
   font-variant-numeric: tabular-nums;
 }
 .timer-pill.is-urgent { color: var(--lose); background: #fdecea; border-color: #eab7b4; }
-.round-banner { font-size: 1.12rem; font-weight: 700; color: var(--ink); text-align: center; min-height: 1.45em; }
+.round-banner { font-size: 0.98rem; font-weight: 700; color: var(--ink); text-align: center; min-height: 1.35em; line-height: 1.25; }
 .round-banner.is-win { color: var(--win); }
 .round-banner.is-lose { color: var(--lose); }
 .round-banner.is-draw { color: var(--warn); }
@@ -550,12 +570,25 @@ input[type="text"], input[type="number"], select {
 .pass-overlay p { margin: 0; font-size: 1.05rem; font-weight: 600; }
 
 /* Move Picker & Anti-Peek Horizontal Rotation */
-.picker-wrap { display: grid; gap: 10px; }
+.picker-wrap { display: grid; gap: 8px; }
 .picker-toolbar {
   display: flex;
   align-items: center;
-  justify-content: space-between;
+  justify-content: flex-end;
   gap: 8px;
+}
+.kb-hint {
+  display: none;
+  margin-inline-end: auto;
+  font-size: 0.76rem;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+@media (hover: hover) and (pointer: fine) {
+  .kb-hint { display: inline-block; }
+}
+.dialog-pref-row {
+  margin: 8px 0 6px;
 }
 .toggle-pill {
   display: inline-flex;
@@ -637,10 +670,10 @@ input[type="text"], input[type="number"], select {
   display: grid;
   justify-items: center;
   align-content: center;
-  gap: 6px;
-  min-height: 122px;
-  padding: 14px 8px 12px;
-  border-radius: 18px;
+  gap: 5px;
+  min-height: 108px;
+  padding: 10px 6px;
+  border-radius: 16px;
   border: 2px solid var(--line);
   background: var(--surface);
   color: var(--ink);
@@ -661,8 +694,8 @@ input[type="text"], input[type="number"], select {
 }
 .move-btn:disabled { opacity: 0.5; cursor: not-allowed; }
 .move-icon {
-  width: 64px;
-  height: 64px;
+  width: 56px;
+  height: 56px;
   display: grid;
   place-items: center;
 }
@@ -670,8 +703,15 @@ input[type="text"], input[type="number"], select {
   width: 100%;
   height: 100%;
 }
-.move-label { font-size: 0.92rem; font-weight: 600; letter-spacing: 0.01em; }
-.lock-btn { min-height: 50px; font-size: 1.02rem; }
+.move-label { font-size: 0.9rem; font-weight: 600; letter-spacing: 0.01em; }
+.lock-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  min-height: 48px;
+  font-size: 1rem;
+}
 
 .casual-bar { text-align: center; }
 .history-strip {
@@ -728,7 +768,18 @@ input[type="text"], input[type="number"], select {
   align-items: center;
   gap: 5px;
 }
-.proof-verify-foot { font-size: 0.8rem; color: var(--win); text-align: center; font-weight: 600; padding-top: 6px; border-top: 1px dashed var(--line); }
+.proof-verify-foot {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  font-size: 0.8rem;
+  color: var(--win);
+  text-align: center;
+  font-weight: 600;
+  padding-top: 6px;
+  border-top: 1px dashed var(--line);
+}
 
 .more-apps-row { margin-top: 12px; }
 .more-apps-link {
@@ -749,18 +800,17 @@ input[type="text"], input[type="number"], select {
 
 /* Responsive: Desktop & Tablet Wide Arena */
 @media (min-width: 720px) {
-  .app.is-arena { max-width: 820px; padding-inline: 24px; }
+  .app.is-arena { max-width: 820px; padding-inline: 24px; gap: 12px; }
   .stage-card {
     grid-template-columns: 1fr minmax(140px, 0.72fr) 1fr;
     align-items: center;
     gap: 14px;
     padding: 20px;
   }
-  .fighter-slot.is-self { order: 1; }
-  .stage-center { order: 2; }
-  .fighter-slot.is-opp { order: 3; }
   .fighter-slot { padding: 14px 12px; gap: 10px; }
-  .fighter-head { flex-direction: column; text-align: center; gap: 2px; }
+  .fighter-head { font-size: 0.88rem; gap: 2px; }
+  .fighter-status { font-size: 0.82rem; }
+  .round-banner { font-size: 1.15rem; }
   .hand-orb { width: 144px; height: 144px; }
   .hand-orb .rps-svg { width: 84px; height: 84px; }
   .move-grid { gap: 16px; }
@@ -900,7 +950,7 @@ dialog footer a { color: var(--accent); }
           <button id="tabSolo" type="button" role="tab" class="tab-btn" aria-selected="false" aria-pressed="false" data-text="tabSolo">Practice AI</button>
         </div>
 
-        <label class="field-row" for="nicknameInput">
+        <label id="nicknameRow" class="field-row" for="nicknameInput">
           <span data-text="nicknameLabel">Your nickname (optional)</span>
           <input id="nicknameInput" type="text" maxlength="24" autocomplete="nickname">
         </label>
@@ -924,8 +974,14 @@ dialog footer a { color: var(--accent); }
           </div>
 
           <div class="preset-bar" role="group">
-            <button id="presetQuickBtn" type="button" class="preset-btn" aria-pressed="true" data-text="presetQuick">⚡ Quick RPS</button>
-            <button id="presetFormalBtn" type="button" class="preset-btn" aria-pressed="false" data-text="presetFormal">⚖️ Formal Agreement</button>
+            <button id="presetQuickBtn" type="button" class="preset-btn" aria-pressed="true">
+              <svg class="ui-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M13 2L4 14h7l-1 8 9-12h-7l1-8z"/></svg>
+              <span data-text="presetQuick">Quick RPS</span>
+            </button>
+            <button id="presetFormalBtn" type="button" class="preset-btn" aria-pressed="false">
+              <svg class="ui-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v18M5 7h14M7 7l-3 7h6l-3-7zm10 0l-3 7h6l-3-7zM8 21h8"/></svg>
+              <span data-text="presetFormal">Formal Agreement</span>
+            </button>
           </div>
 
           <div id="formalFields" class="formal-fields" hidden>
@@ -1025,7 +1081,10 @@ dialog footer a { color: var(--accent); }
       </div>
 
       <details class="trust-pill">
-        <summary data-text="trustToggle">🔒 How does anti-cheat work?</summary>
+        <summary>
+          <svg class="ui-ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>
+          <span data-text="trustToggle">How does anti-cheat work?</span>
+        </summary>
         <ol class="trust-steps">
           <li data-text="trustStep1">Each player seals their move inside a cryptographic envelope (SHA-256 hash) before sending.</li>
           <li data-text="trustStep2">Neither side reveals until both sealed envelopes arrive — late throws are impossible.</li>
@@ -1108,7 +1167,6 @@ dialog footer a { color: var(--accent); }
                 <span id="oppSlotStatus" class="fighter-status"></span>
               </div>
               <div id="oppHand" class="hand-orb" aria-live="polite"></div>
-              <code id="oppCommitTag" class="commit-tag" dir="ltr" hidden></code>
             </div>
 
             <div class="stage-center" id="stageCenter">
@@ -1126,7 +1184,6 @@ dialog footer a { color: var(--accent); }
                 <span id="selfSlotStatus" class="fighter-status"></span>
               </div>
               <div id="selfHand" class="hand-orb" aria-live="polite"></div>
-              <code id="selfCommitTag" class="commit-tag" dir="ltr" hidden></code>
             </div>
 
             <!-- Local 2P Hand-off Shield -->
@@ -1141,10 +1198,7 @@ dialog footer a { color: var(--accent); }
           <!-- Move Picker -->
           <div id="movePicker" class="picker-wrap">
             <div class="picker-toolbar">
-              <button id="autoRotateToggle" type="button" class="toggle-pill" role="switch" aria-checked="true">
-                <span class="toggle-dot" aria-hidden="true"></span>
-                <span data-text="autoRotateLabel">Auto-shuffle positions</span>
-              </button>
+              <span class="kb-hint" dir="ltr" data-text="kbHint">1–3 · ← → · Enter</span>
               <button id="rotateMovesBtn" type="button" class="rotate-btn" title="Rotate positions">
                 <svg class="ui-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9h14l-3.5-3.5M20 15H6l3.5 3.5"/></svg>
                 <span data-text="rotateMovesBtn">Rotate</span>
@@ -1164,7 +1218,10 @@ dialog footer a { color: var(--accent); }
                 <span class="move-label" data-text="movePaper">Paper</span>
               </button>
             </div>
-            <button id="lockMoveBtn" type="button" class="btn-primary btn-full lock-btn" disabled data-text="lockMoveBtn">🔒 Lock in move</button>
+            <button id="lockMoveBtn" type="button" class="btn-primary btn-full lock-btn" disabled>
+              <svg class="ui-ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>
+              <span data-text="lockMoveBtn">Lock in move</span>
+            </button>
           </div>
 
           <!-- Casual Mode Next-Round Bar -->
@@ -1224,6 +1281,12 @@ dialog footer a { color: var(--accent); }
       <button id="close" aria-label="Close">×</button>
     </form>
     <p data-text="helpIntro"></p>
+    <div class="dialog-pref-row">
+      <button id="autoRotateToggle" type="button" class="toggle-pill" role="switch" aria-checked="true">
+        <span class="toggle-dot" aria-hidden="true"></span>
+        <span data-text="autoRotateLabel">Auto-shuffle positions</span>
+      </button>
+    </div>
     <p data-text="fixedVersion"></p>
     <footer>
       <p data-text="author"></p>
@@ -1253,7 +1316,7 @@ SOFTWARE.</pre></details>
 
   <div id="appToast" class="app-toast" popover="manual" role="status" aria-live="polite" hidden></div>
 <script>
-const RELEASE = 'v005';
+const RELEASE = 'v006';
 </script>
 <script>
 'use strict';
@@ -1352,8 +1415,8 @@ const messages = {
     "connOnline": "● Connected",
     "connReconnecting": "○ Reconnecting…",
     "viewContractSummary": "View locked agreement",
-    "selfOfflineNotice": "⚠️ Your network is offline. Reconnecting… (opponent will not be blamed for leaving)",
-    "peerWaitingNotice": "⏳ Waiting for opponent to reconnect ({sec}s)…",
+    "selfOfflineNotice": "Your network is offline. Reconnecting… (opponent will not be blamed for leaving)",
+    "peerWaitingNotice": "Waiting for opponent to reconnect ({sec}s)…",
     "peerTimeoutNotice": "Opponent did not respond in time (current score {h} : {g}).",
     "waitMoreBtn": "Keep waiting",
     "endTimeoutBtn": "End & save current score",
@@ -1361,7 +1424,7 @@ const messages = {
     "moveScissors": "Scissors",
     "moveRock": "Rock",
     "movePaper": "Paper",
-    "lockMoveBtn": "🔒 Lock in move",
+    "lockMoveBtn": "Lock in move",
     "statusChooseMove": "Choose your move",
     "statusPickedNotLocked": "Selected — tap Lock",
     "statusLocked": "Locked",
@@ -1388,7 +1451,7 @@ const messages = {
     "proofOfficialBadge": "Official Result",
     "proofForfeitBadge": "Forfeit",
     "proofTimeoutBadge": "Disconnected",
-    "proofWinnerTitle": "🏆 {name} Wins!",
+    "proofWinnerTitle": "{name} Wins!",
     "proofTimeoutTitle": "Opponent Timed Out — Score Recorded",
     "drawsCount": "{n} ties",
     "resultNoteLabel": "End reason",
@@ -1419,10 +1482,10 @@ const messages = {
     "errUnsupported": "Your browser does not support WebRTC.",
     "errNetwork": "Could not reach matchmaking server. Check network or use Local 2P / Practice AI.",
     "badgeSpectator": "Spectating",
-    "spectatorCount": "👀 {n}",
+    "spectatorCount": "{n} watching",
     "copySpectateBtn": "Copy spectate link",
     "spectatorWaitingAgree": "Spectating — waiting for players to start…",
-    "spectatorWatching": "👀 Watching live…",
+    "spectatorWatching": "Watching live…",
     "revealTimeoutErr": "Opponent failed to reveal move in time.",
     "tamperEndBtn": "End & record anomaly",
     "proofAnomalyBadge": "Protocol Anomaly",
@@ -1431,9 +1494,9 @@ const messages = {
     "oppWantsRematch": "Opponent wants a rematch! Tap Rematch to start.",
     "spectatorDisconnectedNotice": "Spectator connection lost. Reconnecting…",
     "tagline": "No late throws. No changing moves. Just fair play.",
-    "presetQuick": "⚡ Quick RPS",
-    "presetFormal": "⚖️ Formal Agreement",
-    "trustToggle": "🔒 How does anti-cheat work?",
+    "presetQuick": "Quick RPS",
+    "presetFormal": "Formal Agreement",
+    "trustToggle": "How does anti-cheat work?",
     "trustStep1": "Each player seals their move inside a cryptographic envelope (SHA-256 hash) before sending.",
     "trustStep2": "Neither side reveals until both sealed envelopes arrive — late throws are impossible.",
     "trustStep3": "Both browsers verify the fingerprint automatically; any tampering voids the round immediately.",
@@ -1452,7 +1515,10 @@ const messages = {
     "copiedShareLink": "Share link copied.",
     "unexpectedError": "Something went wrong. You can reload or reset settings.",
     "reloadAppBtn": "Reload",
-    "resetSettingsBtn": "Reset settings"
+    "resetSettingsBtn": "Reset settings",
+    "confirmForfeitBtn": "Confirm forfeit?",
+    "confirmLeaveBtn": "Confirm leave?",
+    "kbHint": "1–3 · ← → · Enter"
   },
   "zh-TW": {
     "name": "繁體中文",
@@ -1547,8 +1613,8 @@ const messages = {
     "connOnline": "● 已連線",
     "connReconnecting": "○ 重連中…",
     "viewContractSummary": "查看鎖定約定內容",
-    "selfOfflineNotice": "⚠️ 你的網路已中斷，正在嘗試重連…（不會判定對方落跑）",
-    "peerWaitingNotice": "⏳ 等待對方重連中（剩餘 {sec} 秒）…",
+    "selfOfflineNotice": "你的網路已中斷，正在嘗試重連…（不會判定對方落跑）",
+    "peerWaitingNotice": "等待對方重連中（剩餘 {sec} 秒）…",
     "peerTimeoutNotice": "對手逾時未回應（當時比分 {h} : {g}）。",
     "waitMoreBtn": "繼續等待",
     "endTimeoutBtn": "結束並記錄現況",
@@ -1556,7 +1622,7 @@ const messages = {
     "moveScissors": "剪刀",
     "moveRock": "石頭",
     "movePaper": "布",
-    "lockMoveBtn": "🔒 鎖定出拳",
+    "lockMoveBtn": "鎖定出拳",
     "statusChooseMove": "請選擇出拳",
     "statusPickedNotLocked": "已選好，按下方鎖定",
     "statusLocked": "已加密鎖定",
@@ -1583,7 +1649,7 @@ const messages = {
     "proofOfficialBadge": "正式結算",
     "proofForfeitBadge": "主動認輸",
     "proofTimeoutBadge": "斷線紀錄",
-    "proofWinnerTitle": "🏆 {name} 獲勝！",
+    "proofWinnerTitle": "{name} 獲勝！",
     "proofTimeoutTitle": "對手逾時未回應 — 現況紀錄",
     "drawsCount": "平手 {n} 局",
     "resultNoteLabel": "結束原因",
@@ -1614,10 +1680,10 @@ const messages = {
     "errUnsupported": "此瀏覽器不支援 WebRTC 連線。",
     "errNetwork": "無法連上配對伺服器，請檢查網路或改用「同機雙人／單人練習」。",
     "badgeSpectator": "觀戰中",
-    "spectatorCount": "👀 {n} 人觀戰",
+    "spectatorCount": "{n} 人觀戰",
     "copySpectateBtn": "複製觀戰連結",
     "spectatorWaitingAgree": "觀戰中 — 等待雙方確認約定開打…",
-    "spectatorWatching": "👀 即時觀戰中…",
+    "spectatorWatching": "即時觀戰中…",
     "revealTimeoutErr": "對方逾時未揭露原拳，本局異常中止。",
     "tamperEndBtn": "結束並記錄異常",
     "proofAnomalyBadge": "異常紀錄",
@@ -1626,9 +1692,9 @@ const messages = {
     "oppWantsRematch": "對手想再戰一場！點下方「再戰一場」即開局。",
     "spectatorDisconnectedNotice": "觀戰連線中斷，正在嘗試重連…",
     "tagline": "不怕慢出，不怕反悔，公平決勝負。",
-    "presetQuick": "⚡ 快速猜拳",
-    "presetFormal": "⚖️ 正式約定",
-    "trustToggle": "🔒 怎麼防慢出與作弊？（點擊看白話原理）",
+    "presetQuick": "快速猜拳",
+    "presetFormal": "正式約定",
+    "trustToggle": "怎麼防慢出與作弊？（點擊看白話原理）",
     "trustStep1": "先裝進密碼信封鎖好：按下鎖定時，手機只傳送加密指紋，對方完全看不出你出什麼。",
     "trustStep2": "兩邊都交卷才同時拆封：必須雙方都鎖定後，系統才同步揭曉原拳，徹底杜絕慢出。",
     "trustStep3": "自動驗算防偷改：揭曉瞬間比對指紋，只要有人企圖偷改拳種，立刻抓包作廢。",
@@ -1647,7 +1713,10 @@ const messages = {
     "copiedShareLink": "已複製分享連結。",
     "unexpectedError": "發生未預期的錯誤，可重新載入或重設設定。",
     "reloadAppBtn": "重新載入",
-    "resetSettingsBtn": "重設設定"
+    "resetSettingsBtn": "重設設定",
+    "confirmForfeitBtn": "確定認輸？",
+    "confirmLeaveBtn": "確定離開？",
+    "kbHint": "1–3 · ← → · Enter"
   },
   "zh-CN": {
     "name": "简体中文",
@@ -1742,8 +1811,8 @@ const messages = {
     "connOnline": "● 已连接",
     "connReconnecting": "○ 重连中…",
     "viewContractSummary": "查看锁定约定内容",
-    "selfOfflineNotice": "⚠️ 你的网络已中断，正在尝试重连…（不会判定对方逃跑）",
-    "peerWaitingNotice": "⏳ 等待对方重连中（剩余 {sec} 秒）…",
+    "selfOfflineNotice": "你的网络已中断，正在尝试重连…（不会判定对方逃跑）",
+    "peerWaitingNotice": "等待对方重连中（剩余 {sec} 秒）…",
     "peerTimeoutNotice": "对手超时未响应（当时比分 {h} : {g}）。",
     "waitMoreBtn": "继续等待",
     "endTimeoutBtn": "结束并记录现况",
@@ -1751,7 +1820,7 @@ const messages = {
     "moveScissors": "剪刀",
     "moveRock": "石头",
     "movePaper": "布",
-    "lockMoveBtn": "🔒 锁定出拳",
+    "lockMoveBtn": "锁定出拳",
     "statusChooseMove": "请选择出拳",
     "statusPickedNotLocked": "已选好，点下方锁定",
     "statusLocked": "已加密锁定",
@@ -1778,7 +1847,7 @@ const messages = {
     "proofOfficialBadge": "正式结算",
     "proofForfeitBadge": "主动认输",
     "proofTimeoutBadge": "断线记录",
-    "proofWinnerTitle": "🏆 {name} 获胜！",
+    "proofWinnerTitle": "{name} 获胜！",
     "proofTimeoutTitle": "对手超时未响应 — 现况记录",
     "drawsCount": "平局 {n} 局",
     "resultNoteLabel": "结束原因",
@@ -1809,10 +1878,10 @@ const messages = {
     "errUnsupported": "此浏览器不支持 WebRTC 连接。",
     "errNetwork": "无法连上配对服务器，请检查网络或改用“同机双人／单人练习”。",
     "badgeSpectator": "观战中",
-    "spectatorCount": "👀 {n} 人观战",
+    "spectatorCount": "{n} 人观战",
     "copySpectateBtn": "复制观战链接",
     "spectatorWaitingAgree": "观战中 — 等待双方确认约定开打…",
-    "spectatorWatching": "👀 实时观战中…",
+    "spectatorWatching": "实时观战中…",
     "revealTimeoutErr": "对方超时未揭露原拳，本局异常中止。",
     "tamperEndBtn": "结束并记录异常",
     "proofAnomalyBadge": "异常记录",
@@ -1821,9 +1890,9 @@ const messages = {
     "oppWantsRematch": "对手想再战一场！点下方“再战一场”即开局。",
     "spectatorDisconnectedNotice": "观战连接中断，正在尝试重连…",
     "tagline": "不怕慢出，不怕反悔，公平决胜负。",
-    "presetQuick": "⚡ 快速猜拳",
-    "presetFormal": "⚖️ 正式约定",
-    "trustToggle": "🔒 怎么防慢出与作弊？（点击看白话原理）",
+    "presetQuick": "快速猜拳",
+    "presetFormal": "正式约定",
+    "trustToggle": "怎么防慢出与作弊？（点击看白话原理）",
     "trustStep1": "先装进密码信封锁好：点击锁定时，手机只发送加密指纹，对方完全看不出你出什么。",
     "trustStep2": "两边都交卷才同时拆封：必须双方都锁定后，系统才同步揭晓原拳，彻底杜绝慢出。",
     "trustStep3": "自动验算防偷改：揭晓瞬间比对指纹，只要有人企图偷改拳种，立刻抓包作废。",
@@ -1842,7 +1911,10 @@ const messages = {
     "copiedShareLink": "已复制分享链接。",
     "unexpectedError": "发生未预期的错误，可重新加载或重置设置。",
     "reloadAppBtn": "重新加载",
-    "resetSettingsBtn": "重置设置"
+    "resetSettingsBtn": "重置设置",
+    "confirmForfeitBtn": "确定认输？",
+    "confirmLeaveBtn": "确定离开？",
+    "kbHint": "1–3 · ← → · Enter"
   },
   "ja": {
     "name": "日本語",
@@ -1937,8 +2009,8 @@ const messages = {
     "connOnline": "● Connected",
     "connReconnecting": "○ Reconnecting…",
     "viewContractSummary": "View locked agreement",
-    "selfOfflineNotice": "⚠️ Your network is offline. Reconnecting… (opponent will not be blamed for leaving)",
-    "peerWaitingNotice": "⏳ Waiting for opponent to reconnect ({sec}s)…",
+    "selfOfflineNotice": "Your network is offline. Reconnecting… (opponent will not be blamed for leaving)",
+    "peerWaitingNotice": "Waiting for opponent to reconnect ({sec}s)…",
     "peerTimeoutNotice": "Opponent did not respond in time (current score {h} : {g}).",
     "waitMoreBtn": "Keep waiting",
     "endTimeoutBtn": "End & save current score",
@@ -1946,7 +2018,7 @@ const messages = {
     "moveScissors": "チョキ",
     "moveRock": "グー",
     "movePaper": "パー",
-    "lockMoveBtn": "🔒 手をロック",
+    "lockMoveBtn": "手をロック",
     "statusChooseMove": "Choose your move",
     "statusPickedNotLocked": "Selected — tap Lock",
     "statusLocked": "Locked",
@@ -1973,7 +2045,7 @@ const messages = {
     "proofOfficialBadge": "Official Result",
     "proofForfeitBadge": "Forfeit",
     "proofTimeoutBadge": "Disconnected",
-    "proofWinnerTitle": "🏆 {name} Wins!",
+    "proofWinnerTitle": "{name} Wins!",
     "proofTimeoutTitle": "Opponent Timed Out — Score Recorded",
     "drawsCount": "{n} ties",
     "resultNoteLabel": "End reason",
@@ -2004,10 +2076,10 @@ const messages = {
     "errUnsupported": "Your browser does not support WebRTC.",
     "errNetwork": "Could not reach matchmaking server. Check network or use Local 2P / Practice AI.",
     "badgeSpectator": "Spectating",
-    "spectatorCount": "👀 {n}",
+    "spectatorCount": "観戦 {n}",
     "copySpectateBtn": "観戦リンクをコピー",
     "spectatorWaitingAgree": "Spectating — waiting for players to start…",
-    "spectatorWatching": "👀 Watching live…",
+    "spectatorWatching": "Watching live…",
     "revealTimeoutErr": "Opponent failed to reveal move in time.",
     "tamperEndBtn": "End & record anomaly",
     "proofAnomalyBadge": "Protocol Anomaly",
@@ -2016,9 +2088,9 @@ const messages = {
     "oppWantsRematch": "Opponent wants a rematch! Tap Rematch to start.",
     "spectatorDisconnectedNotice": "Spectator connection lost. Reconnecting…",
     "tagline": "後出しなし、変更なし。フェアに勝負。",
-    "presetQuick": "⚡ クイック対戦",
-    "presetFormal": "⚖️ ルール・約束付き",
-    "trustToggle": "🔒 How does anti-cheat work?",
+    "presetQuick": "クイック対戦",
+    "presetFormal": "ルール・約束付き",
+    "trustToggle": "How does anti-cheat work?",
     "trustStep1": "Each player seals their move inside a cryptographic envelope (SHA-256 hash) before sending.",
     "trustStep2": "Neither side reveals until both sealed envelopes arrive — late throws are impossible.",
     "trustStep3": "Both browsers verify the fingerprint automatically; any tampering voids the round immediately.",
@@ -2037,7 +2109,10 @@ const messages = {
     "copiedShareLink": "共有リンクをコピーしました。",
     "unexpectedError": "予期しないエラーが発生しました。再読み込みか設定リセットをお試しください。",
     "reloadAppBtn": "再読み込み",
-    "resetSettingsBtn": "設定をリセット"
+    "resetSettingsBtn": "設定をリセット",
+    "confirmForfeitBtn": "本当に降参？",
+    "confirmLeaveBtn": "本当に退出？",
+    "kbHint": "1–3 · ← → · Enter"
   },
   "ko": {
     "name": "한국어",
@@ -2132,8 +2207,8 @@ const messages = {
     "connOnline": "● Connected",
     "connReconnecting": "○ Reconnecting…",
     "viewContractSummary": "View locked agreement",
-    "selfOfflineNotice": "⚠️ Your network is offline. Reconnecting… (opponent will not be blamed for leaving)",
-    "peerWaitingNotice": "⏳ Waiting for opponent to reconnect ({sec}s)…",
+    "selfOfflineNotice": "Your network is offline. Reconnecting… (opponent will not be blamed for leaving)",
+    "peerWaitingNotice": "Waiting for opponent to reconnect ({sec}s)…",
     "peerTimeoutNotice": "Opponent did not respond in time (current score {h} : {g}).",
     "waitMoreBtn": "Keep waiting",
     "endTimeoutBtn": "End & save current score",
@@ -2141,7 +2216,7 @@ const messages = {
     "moveScissors": "가위",
     "moveRock": "바위",
     "movePaper": "보",
-    "lockMoveBtn": "🔒 수 잠그기",
+    "lockMoveBtn": "수 잠그기",
     "statusChooseMove": "Choose your move",
     "statusPickedNotLocked": "Selected — tap Lock",
     "statusLocked": "Locked",
@@ -2168,7 +2243,7 @@ const messages = {
     "proofOfficialBadge": "Official Result",
     "proofForfeitBadge": "Forfeit",
     "proofTimeoutBadge": "Disconnected",
-    "proofWinnerTitle": "🏆 {name} Wins!",
+    "proofWinnerTitle": "{name} Wins!",
     "proofTimeoutTitle": "Opponent Timed Out — Score Recorded",
     "drawsCount": "{n} ties",
     "resultNoteLabel": "End reason",
@@ -2199,10 +2274,10 @@ const messages = {
     "errUnsupported": "Your browser does not support WebRTC.",
     "errNetwork": "Could not reach matchmaking server. Check network or use Local 2P / Practice AI.",
     "badgeSpectator": "Spectating",
-    "spectatorCount": "👀 {n}",
+    "spectatorCount": "관전 {n}",
     "copySpectateBtn": "관전 링크 복사",
     "spectatorWaitingAgree": "Spectating — waiting for players to start…",
-    "spectatorWatching": "👀 Watching live…",
+    "spectatorWatching": "Watching live…",
     "revealTimeoutErr": "Opponent failed to reveal move in time.",
     "tamperEndBtn": "End & record anomaly",
     "proofAnomalyBadge": "Protocol Anomaly",
@@ -2211,9 +2286,9 @@ const messages = {
     "oppWantsRematch": "Opponent wants a rematch! Tap Rematch to start.",
     "spectatorDisconnectedNotice": "Spectator connection lost. Reconnecting…",
     "tagline": "늦내기 불가, 번복 불가. 공정한 한 판.",
-    "presetQuick": "⚡ 빠른 가위바위보",
-    "presetFormal": "⚖️ 공식 약속 대전",
-    "trustToggle": "🔒 How does anti-cheat work?",
+    "presetQuick": "빠른 가위바위보",
+    "presetFormal": "공식 약속 대전",
+    "trustToggle": "How does anti-cheat work?",
     "trustStep1": "Each player seals their move inside a cryptographic envelope (SHA-256 hash) before sending.",
     "trustStep2": "Neither side reveals until both sealed envelopes arrive — late throws are impossible.",
     "trustStep3": "Both browsers verify the fingerprint automatically; any tampering voids the round immediately.",
@@ -2232,7 +2307,10 @@ const messages = {
     "copiedShareLink": "공유 링크를 복사했습니다.",
     "unexpectedError": "예기치 않은 오류가 발생했습니다. 새로고침하거나 설정을 초기화할 수 있습니다.",
     "reloadAppBtn": "새로고침",
-    "resetSettingsBtn": "설정 초기화"
+    "resetSettingsBtn": "설정 초기화",
+    "confirmForfeitBtn": "기권할까요?",
+    "confirmLeaveBtn": "나갈까요?",
+    "kbHint": "1–3 · ← → · Enter"
   },
   "es": {
     "name": "Español",
@@ -2327,8 +2405,8 @@ const messages = {
     "connOnline": "● Connected",
     "connReconnecting": "○ Reconnecting…",
     "viewContractSummary": "View locked agreement",
-    "selfOfflineNotice": "⚠️ Your network is offline. Reconnecting… (opponent will not be blamed for leaving)",
-    "peerWaitingNotice": "⏳ Waiting for opponent to reconnect ({sec}s)…",
+    "selfOfflineNotice": "Your network is offline. Reconnecting… (opponent will not be blamed for leaving)",
+    "peerWaitingNotice": "Waiting for opponent to reconnect ({sec}s)…",
     "peerTimeoutNotice": "Opponent did not respond in time (current score {h} : {g}).",
     "waitMoreBtn": "Keep waiting",
     "endTimeoutBtn": "End & save current score",
@@ -2336,7 +2414,7 @@ const messages = {
     "moveScissors": "Tijera",
     "moveRock": "Piedra",
     "movePaper": "Papel",
-    "lockMoveBtn": "🔒 Fijar jugada",
+    "lockMoveBtn": "Fijar jugada",
     "statusChooseMove": "Choose your move",
     "statusPickedNotLocked": "Selected — tap Lock",
     "statusLocked": "Locked",
@@ -2363,7 +2441,7 @@ const messages = {
     "proofOfficialBadge": "Official Result",
     "proofForfeitBadge": "Forfeit",
     "proofTimeoutBadge": "Disconnected",
-    "proofWinnerTitle": "🏆 {name} Wins!",
+    "proofWinnerTitle": "{name} Wins!",
     "proofTimeoutTitle": "Opponent Timed Out — Score Recorded",
     "drawsCount": "{n} ties",
     "resultNoteLabel": "End reason",
@@ -2394,10 +2472,10 @@ const messages = {
     "errUnsupported": "Your browser does not support WebRTC.",
     "errNetwork": "Could not reach matchmaking server. Check network or use Local 2P / Practice AI.",
     "badgeSpectator": "Spectating",
-    "spectatorCount": "👀 {n}",
+    "spectatorCount": "{n} viendo",
     "copySpectateBtn": "Copy spectate link",
     "spectatorWaitingAgree": "Spectating — waiting for players to start…",
-    "spectatorWatching": "👀 Watching live…",
+    "spectatorWatching": "Watching live…",
     "revealTimeoutErr": "Opponent failed to reveal move in time.",
     "tamperEndBtn": "End & record anomaly",
     "proofAnomalyBadge": "Protocol Anomaly",
@@ -2406,9 +2484,9 @@ const messages = {
     "oppWantsRematch": "Opponent wants a rematch! Tap Rematch to start.",
     "spectatorDisconnectedNotice": "Spectator connection lost. Reconnecting…",
     "tagline": "Sin jugadas tardías ni cambios. Solo juego justo.",
-    "presetQuick": "⚡ Duelo rápido",
-    "presetFormal": "⚖️ Acuerdo formal",
-    "trustToggle": "🔒 How does anti-cheat work?",
+    "presetQuick": "Duelo rápido",
+    "presetFormal": "Acuerdo formal",
+    "trustToggle": "How does anti-cheat work?",
     "trustStep1": "Each player seals their move inside a cryptographic envelope (SHA-256 hash) before sending.",
     "trustStep2": "Neither side reveals until both sealed envelopes arrive — late throws are impossible.",
     "trustStep3": "Both browsers verify the fingerprint automatically; any tampering voids the round immediately.",
@@ -2427,7 +2505,10 @@ const messages = {
     "copiedShareLink": "Enlace copiado.",
     "unexpectedError": "Ocurrió un error inesperado. Puedes recargar o restablecer ajustes.",
     "reloadAppBtn": "Recargar",
-    "resetSettingsBtn": "Restablecer ajustes"
+    "resetSettingsBtn": "Restablecer ajustes",
+    "confirmForfeitBtn": "¿Confirmar rendición?",
+    "confirmLeaveBtn": "¿Confirmar salida?",
+    "kbHint": "1–3 · ← → · Enter"
   },
   "pt": {
     "name": "Português",
@@ -2522,8 +2603,8 @@ const messages = {
     "connOnline": "● Connected",
     "connReconnecting": "○ Reconnecting…",
     "viewContractSummary": "View locked agreement",
-    "selfOfflineNotice": "⚠️ Your network is offline. Reconnecting… (opponent will not be blamed for leaving)",
-    "peerWaitingNotice": "⏳ Waiting for opponent to reconnect ({sec}s)…",
+    "selfOfflineNotice": "Your network is offline. Reconnecting… (opponent will not be blamed for leaving)",
+    "peerWaitingNotice": "Waiting for opponent to reconnect ({sec}s)…",
     "peerTimeoutNotice": "Opponent did not respond in time (current score {h} : {g}).",
     "waitMoreBtn": "Keep waiting",
     "endTimeoutBtn": "End & save current score",
@@ -2531,7 +2612,7 @@ const messages = {
     "moveScissors": "Tesoura",
     "moveRock": "Pedra",
     "movePaper": "Papel",
-    "lockMoveBtn": "🔒 Travar jogada",
+    "lockMoveBtn": "Travar jogada",
     "statusChooseMove": "Choose your move",
     "statusPickedNotLocked": "Selected — tap Lock",
     "statusLocked": "Locked",
@@ -2558,7 +2639,7 @@ const messages = {
     "proofOfficialBadge": "Official Result",
     "proofForfeitBadge": "Forfeit",
     "proofTimeoutBadge": "Disconnected",
-    "proofWinnerTitle": "🏆 {name} Wins!",
+    "proofWinnerTitle": "{name} Wins!",
     "proofTimeoutTitle": "Opponent Timed Out — Score Recorded",
     "drawsCount": "{n} ties",
     "resultNoteLabel": "End reason",
@@ -2589,10 +2670,10 @@ const messages = {
     "errUnsupported": "Your browser does not support WebRTC.",
     "errNetwork": "Could not reach matchmaking server. Check network or use Local 2P / Practice AI.",
     "badgeSpectator": "Spectating",
-    "spectatorCount": "👀 {n}",
+    "spectatorCount": "{n} assistindo",
     "copySpectateBtn": "Copy spectate link",
     "spectatorWaitingAgree": "Spectating — waiting for players to start…",
-    "spectatorWatching": "👀 Watching live…",
+    "spectatorWatching": "Watching live…",
     "revealTimeoutErr": "Opponent failed to reveal move in time.",
     "tamperEndBtn": "End & record anomaly",
     "proofAnomalyBadge": "Protocol Anomaly",
@@ -2601,9 +2682,9 @@ const messages = {
     "oppWantsRematch": "Opponent wants a rematch! Tap Rematch to start.",
     "spectatorDisconnectedNotice": "Spectator connection lost. Reconnecting…",
     "tagline": "Sem atrasos, sem trapaça. Apenas jogo justo.",
-    "presetQuick": "⚡ Partida rápida",
-    "presetFormal": "⚖️ Acordo formal",
-    "trustToggle": "🔒 How does anti-cheat work?",
+    "presetQuick": "Partida rápida",
+    "presetFormal": "Acordo formal",
+    "trustToggle": "How does anti-cheat work?",
     "trustStep1": "Each player seals their move inside a cryptographic envelope (SHA-256 hash) before sending.",
     "trustStep2": "Neither side reveals until both sealed envelopes arrive — late throws are impossible.",
     "trustStep3": "Both browsers verify the fingerprint automatically; any tampering voids the round immediately.",
@@ -2622,7 +2703,10 @@ const messages = {
     "copiedShareLink": "Link copiado.",
     "unexpectedError": "Ocorreu um erro inesperado. Você pode recarregar ou redefinir configurações.",
     "reloadAppBtn": "Recarregar",
-    "resetSettingsBtn": "Redefinir configurações"
+    "resetSettingsBtn": "Redefinir configurações",
+    "confirmForfeitBtn": "Confirmar desistência?",
+    "confirmLeaveBtn": "Confirmar saída?",
+    "kbHint": "1–3 · ← → · Enter"
   },
   "fr": {
     "name": "Français",
@@ -2717,8 +2801,8 @@ const messages = {
     "connOnline": "● Connected",
     "connReconnecting": "○ Reconnecting…",
     "viewContractSummary": "View locked agreement",
-    "selfOfflineNotice": "⚠️ Your network is offline. Reconnecting… (opponent will not be blamed for leaving)",
-    "peerWaitingNotice": "⏳ Waiting for opponent to reconnect ({sec}s)…",
+    "selfOfflineNotice": "Your network is offline. Reconnecting… (opponent will not be blamed for leaving)",
+    "peerWaitingNotice": "Waiting for opponent to reconnect ({sec}s)…",
     "peerTimeoutNotice": "Opponent did not respond in time (current score {h} : {g}).",
     "waitMoreBtn": "Keep waiting",
     "endTimeoutBtn": "End & save current score",
@@ -2726,7 +2810,7 @@ const messages = {
     "moveScissors": "Ciseaux",
     "moveRock": "Pierre",
     "movePaper": "Feuille",
-    "lockMoveBtn": "🔒 Verrouiller",
+    "lockMoveBtn": "Verrouiller",
     "statusChooseMove": "Choose your move",
     "statusPickedNotLocked": "Selected — tap Lock",
     "statusLocked": "Locked",
@@ -2753,7 +2837,7 @@ const messages = {
     "proofOfficialBadge": "Official Result",
     "proofForfeitBadge": "Forfeit",
     "proofTimeoutBadge": "Disconnected",
-    "proofWinnerTitle": "🏆 {name} Wins!",
+    "proofWinnerTitle": "{name} Wins!",
     "proofTimeoutTitle": "Opponent Timed Out — Score Recorded",
     "drawsCount": "{n} ties",
     "resultNoteLabel": "End reason",
@@ -2784,10 +2868,10 @@ const messages = {
     "errUnsupported": "Your browser does not support WebRTC.",
     "errNetwork": "Could not reach matchmaking server. Check network or use Local 2P / Practice AI.",
     "badgeSpectator": "Spectating",
-    "spectatorCount": "👀 {n}",
+    "spectatorCount": "{n} spect.",
     "copySpectateBtn": "Copy spectate link",
     "spectatorWaitingAgree": "Spectating — waiting for players to start…",
-    "spectatorWatching": "👀 Watching live…",
+    "spectatorWatching": "Watching live…",
     "revealTimeoutErr": "Opponent failed to reveal move in time.",
     "tamperEndBtn": "End & record anomaly",
     "proofAnomalyBadge": "Protocol Anomaly",
@@ -2796,9 +2880,9 @@ const messages = {
     "oppWantsRematch": "Opponent wants a rematch! Tap Rematch to start.",
     "spectatorDisconnectedNotice": "Spectator connection lost. Reconnecting…",
     "tagline": "Pas de coup tardif, pas de changement. Jeu équitable.",
-    "presetQuick": "⚡ Partie rapide",
-    "presetFormal": "⚖️ Accord formel",
-    "trustToggle": "🔒 How does anti-cheat work?",
+    "presetQuick": "Partie rapide",
+    "presetFormal": "Accord formel",
+    "trustToggle": "How does anti-cheat work?",
     "trustStep1": "Each player seals their move inside a cryptographic envelope (SHA-256 hash) before sending.",
     "trustStep2": "Neither side reveals until both sealed envelopes arrive — late throws are impossible.",
     "trustStep3": "Both browsers verify the fingerprint automatically; any tampering voids the round immediately.",
@@ -2817,7 +2901,10 @@ const messages = {
     "copiedShareLink": "Lien de partage copié.",
     "unexpectedError": "Une erreur inattendue est survenue. Vous pouvez recharger ou réinitialiser.",
     "reloadAppBtn": "Recharger",
-    "resetSettingsBtn": "Réinitialiser"
+    "resetSettingsBtn": "Réinitialiser",
+    "confirmForfeitBtn": "Confirmer l’abandon ?",
+    "confirmLeaveBtn": "Confirmer le départ ?",
+    "kbHint": "1–3 · ← → · Enter"
   },
   "de": {
     "name": "Deutsch",
@@ -2912,8 +2999,8 @@ const messages = {
     "connOnline": "● Connected",
     "connReconnecting": "○ Reconnecting…",
     "viewContractSummary": "View locked agreement",
-    "selfOfflineNotice": "⚠️ Your network is offline. Reconnecting… (opponent will not be blamed for leaving)",
-    "peerWaitingNotice": "⏳ Waiting for opponent to reconnect ({sec}s)…",
+    "selfOfflineNotice": "Your network is offline. Reconnecting… (opponent will not be blamed for leaving)",
+    "peerWaitingNotice": "Waiting for opponent to reconnect ({sec}s)…",
     "peerTimeoutNotice": "Opponent did not respond in time (current score {h} : {g}).",
     "waitMoreBtn": "Keep waiting",
     "endTimeoutBtn": "End & save current score",
@@ -2921,7 +3008,7 @@ const messages = {
     "moveScissors": "Schere",
     "moveRock": "Stein",
     "movePaper": "Papier",
-    "lockMoveBtn": "🔒 Zug sperren",
+    "lockMoveBtn": "Zug sperren",
     "statusChooseMove": "Choose your move",
     "statusPickedNotLocked": "Selected — tap Lock",
     "statusLocked": "Locked",
@@ -2948,7 +3035,7 @@ const messages = {
     "proofOfficialBadge": "Official Result",
     "proofForfeitBadge": "Forfeit",
     "proofTimeoutBadge": "Disconnected",
-    "proofWinnerTitle": "🏆 {name} Wins!",
+    "proofWinnerTitle": "{name} Wins!",
     "proofTimeoutTitle": "Opponent Timed Out — Score Recorded",
     "drawsCount": "{n} ties",
     "resultNoteLabel": "End reason",
@@ -2979,10 +3066,10 @@ const messages = {
     "errUnsupported": "Your browser does not support WebRTC.",
     "errNetwork": "Could not reach matchmaking server. Check network or use Local 2P / Practice AI.",
     "badgeSpectator": "Spectating",
-    "spectatorCount": "👀 {n}",
+    "spectatorCount": "{n} Zuschauer",
     "copySpectateBtn": "Copy spectate link",
     "spectatorWaitingAgree": "Spectating — waiting for players to start…",
-    "spectatorWatching": "👀 Watching live…",
+    "spectatorWatching": "Watching live…",
     "revealTimeoutErr": "Opponent failed to reveal move in time.",
     "tamperEndBtn": "End & record anomaly",
     "proofAnomalyBadge": "Protocol Anomaly",
@@ -2991,9 +3078,9 @@ const messages = {
     "oppWantsRematch": "Opponent wants a rematch! Tap Rematch to start.",
     "spectatorDisconnectedNotice": "Spectator connection lost. Reconnecting…",
     "tagline": "Kein Nachziehen, kein Ändern. Einfach fair.",
-    "presetQuick": "⚡ Schnellspiel",
-    "presetFormal": "⚖️ Feste Vereinbarung",
-    "trustToggle": "🔒 How does anti-cheat work?",
+    "presetQuick": "Schnellspiel",
+    "presetFormal": "Feste Vereinbarung",
+    "trustToggle": "How does anti-cheat work?",
     "trustStep1": "Each player seals their move inside a cryptographic envelope (SHA-256 hash) before sending.",
     "trustStep2": "Neither side reveals until both sealed envelopes arrive — late throws are impossible.",
     "trustStep3": "Both browsers verify the fingerprint automatically; any tampering voids the round immediately.",
@@ -3012,7 +3099,10 @@ const messages = {
     "copiedShareLink": "Teilen-Link kopiert.",
     "unexpectedError": "Ein unerwarteter Fehler ist aufgetreten. Neu laden oder zurücksetzen.",
     "reloadAppBtn": "Neu laden",
-    "resetSettingsBtn": "Einstellungen zurücksetzen"
+    "resetSettingsBtn": "Einstellungen zurücksetzen",
+    "confirmForfeitBtn": "Wirklich aufgeben?",
+    "confirmLeaveBtn": "Wirklich verlassen?",
+    "kbHint": "1–3 · ← → · Enter"
   },
   "it": {
     "name": "Italiano",
@@ -3107,8 +3197,8 @@ const messages = {
     "connOnline": "● Connected",
     "connReconnecting": "○ Reconnecting…",
     "viewContractSummary": "View locked agreement",
-    "selfOfflineNotice": "⚠️ Your network is offline. Reconnecting… (opponent will not be blamed for leaving)",
-    "peerWaitingNotice": "⏳ Waiting for opponent to reconnect ({sec}s)…",
+    "selfOfflineNotice": "Your network is offline. Reconnecting… (opponent will not be blamed for leaving)",
+    "peerWaitingNotice": "Waiting for opponent to reconnect ({sec}s)…",
     "peerTimeoutNotice": "Opponent did not respond in time (current score {h} : {g}).",
     "waitMoreBtn": "Keep waiting",
     "endTimeoutBtn": "End & save current score",
@@ -3116,7 +3206,7 @@ const messages = {
     "moveScissors": "Forbice",
     "moveRock": "Sasso",
     "movePaper": "Carta",
-    "lockMoveBtn": "🔒 Blocca mossa",
+    "lockMoveBtn": "Blocca mossa",
     "statusChooseMove": "Choose your move",
     "statusPickedNotLocked": "Selected — tap Lock",
     "statusLocked": "Locked",
@@ -3143,7 +3233,7 @@ const messages = {
     "proofOfficialBadge": "Official Result",
     "proofForfeitBadge": "Forfeit",
     "proofTimeoutBadge": "Disconnected",
-    "proofWinnerTitle": "🏆 {name} Wins!",
+    "proofWinnerTitle": "{name} Wins!",
     "proofTimeoutTitle": "Opponent Timed Out — Score Recorded",
     "drawsCount": "{n} ties",
     "resultNoteLabel": "End reason",
@@ -3174,10 +3264,10 @@ const messages = {
     "errUnsupported": "Your browser does not support WebRTC.",
     "errNetwork": "Could not reach matchmaking server. Check network or use Local 2P / Practice AI.",
     "badgeSpectator": "Spectating",
-    "spectatorCount": "👀 {n}",
+    "spectatorCount": "{n} spett.",
     "copySpectateBtn": "Copy spectate link",
     "spectatorWaitingAgree": "Spectating — waiting for players to start…",
-    "spectatorWatching": "👀 Watching live…",
+    "spectatorWatching": "Watching live…",
     "revealTimeoutErr": "Opponent failed to reveal move in time.",
     "tamperEndBtn": "End & record anomaly",
     "proofAnomalyBadge": "Protocol Anomaly",
@@ -3186,9 +3276,9 @@ const messages = {
     "oppWantsRematch": "Opponent wants a rematch! Tap Rematch to start.",
     "spectatorDisconnectedNotice": "Spectator connection lost. Reconnecting…",
     "tagline": "Niente mosse in ritardo né ripensamenti. Solo gioco leale.",
-    "presetQuick": "⚡ Sfida rapida",
-    "presetFormal": "⚖️ Accordo formale",
-    "trustToggle": "🔒 How does anti-cheat work?",
+    "presetQuick": "Sfida rapida",
+    "presetFormal": "Accordo formale",
+    "trustToggle": "How does anti-cheat work?",
     "trustStep1": "Each player seals their move inside a cryptographic envelope (SHA-256 hash) before sending.",
     "trustStep2": "Neither side reveals until both sealed envelopes arrive — late throws are impossible.",
     "trustStep3": "Both browsers verify the fingerprint automatically; any tampering voids the round immediately.",
@@ -3207,7 +3297,10 @@ const messages = {
     "copiedShareLink": "Link copiato.",
     "unexpectedError": "Errore imprevisto. Puoi ricaricare o ripristinare le impostazioni.",
     "reloadAppBtn": "Ricarica",
-    "resetSettingsBtn": "Ripristina impostazioni"
+    "resetSettingsBtn": "Ripristina impostazioni",
+    "confirmForfeitBtn": "Confermi la resa?",
+    "confirmLeaveBtn": "Confermi l’uscita?",
+    "kbHint": "1–3 · ← → · Enter"
   },
   "ru": {
     "name": "Русский",
@@ -3302,8 +3395,8 @@ const messages = {
     "connOnline": "● Connected",
     "connReconnecting": "○ Reconnecting…",
     "viewContractSummary": "View locked agreement",
-    "selfOfflineNotice": "⚠️ Your network is offline. Reconnecting… (opponent will not be blamed for leaving)",
-    "peerWaitingNotice": "⏳ Waiting for opponent to reconnect ({sec}s)…",
+    "selfOfflineNotice": "Your network is offline. Reconnecting… (opponent will not be blamed for leaving)",
+    "peerWaitingNotice": "Waiting for opponent to reconnect ({sec}s)…",
     "peerTimeoutNotice": "Opponent did not respond in time (current score {h} : {g}).",
     "waitMoreBtn": "Keep waiting",
     "endTimeoutBtn": "End & save current score",
@@ -3311,7 +3404,7 @@ const messages = {
     "moveScissors": "Ножницы",
     "moveRock": "Камень",
     "movePaper": "Бумага",
-    "lockMoveBtn": "🔒 Зафиксировать ход",
+    "lockMoveBtn": "Зафиксировать ход",
     "statusChooseMove": "Choose your move",
     "statusPickedNotLocked": "Selected — tap Lock",
     "statusLocked": "Locked",
@@ -3338,7 +3431,7 @@ const messages = {
     "proofOfficialBadge": "Official Result",
     "proofForfeitBadge": "Forfeit",
     "proofTimeoutBadge": "Disconnected",
-    "proofWinnerTitle": "🏆 {name} Wins!",
+    "proofWinnerTitle": "{name} Wins!",
     "proofTimeoutTitle": "Opponent Timed Out — Score Recorded",
     "drawsCount": "{n} ties",
     "resultNoteLabel": "End reason",
@@ -3369,10 +3462,10 @@ const messages = {
     "errUnsupported": "Your browser does not support WebRTC.",
     "errNetwork": "Could not reach matchmaking server. Check network or use Local 2P / Practice AI.",
     "badgeSpectator": "Spectating",
-    "spectatorCount": "👀 {n}",
+    "spectatorCount": "Зрителей: {n}",
     "copySpectateBtn": "Copy spectate link",
     "spectatorWaitingAgree": "Spectating — waiting for players to start…",
-    "spectatorWatching": "👀 Watching live…",
+    "spectatorWatching": "Watching live…",
     "revealTimeoutErr": "Opponent failed to reveal move in time.",
     "tamperEndBtn": "End & record anomaly",
     "proofAnomalyBadge": "Protocol Anomaly",
@@ -3381,9 +3474,9 @@ const messages = {
     "oppWantsRematch": "Opponent wants a rematch! Tap Rematch to start.",
     "spectatorDisconnectedNotice": "Spectator connection lost. Reconnecting…",
     "tagline": "Без опозданий и подмены хода. Только честная игра.",
-    "presetQuick": "⚡ Быстрая игра",
-    "presetFormal": "⚖️ Официальный спор",
-    "trustToggle": "🔒 How does anti-cheat work?",
+    "presetQuick": "Быстрая игра",
+    "presetFormal": "Официальный спор",
+    "trustToggle": "How does anti-cheat work?",
     "trustStep1": "Each player seals their move inside a cryptographic envelope (SHA-256 hash) before sending.",
     "trustStep2": "Neither side reveals until both sealed envelopes arrive — late throws are impossible.",
     "trustStep3": "Both browsers verify the fingerprint automatically; any tampering voids the round immediately.",
@@ -3402,7 +3495,10 @@ const messages = {
     "copiedShareLink": "Ссылка скопирована.",
     "unexpectedError": "Произошла ошибка. Можно перезагрузить или сбросить настройки.",
     "reloadAppBtn": "Перезагрузить",
-    "resetSettingsBtn": "Сбросить настройки"
+    "resetSettingsBtn": "Сбросить настройки",
+    "confirmForfeitBtn": "Точно сдаться?",
+    "confirmLeaveBtn": "Точно выйти?",
+    "kbHint": "1–3 · ← → · Enter"
   },
   "tr": {
     "name": "Türkçe",
@@ -3497,8 +3593,8 @@ const messages = {
     "connOnline": "● Connected",
     "connReconnecting": "○ Reconnecting…",
     "viewContractSummary": "View locked agreement",
-    "selfOfflineNotice": "⚠️ Your network is offline. Reconnecting… (opponent will not be blamed for leaving)",
-    "peerWaitingNotice": "⏳ Waiting for opponent to reconnect ({sec}s)…",
+    "selfOfflineNotice": "Your network is offline. Reconnecting… (opponent will not be blamed for leaving)",
+    "peerWaitingNotice": "Waiting for opponent to reconnect ({sec}s)…",
     "peerTimeoutNotice": "Opponent did not respond in time (current score {h} : {g}).",
     "waitMoreBtn": "Keep waiting",
     "endTimeoutBtn": "End & save current score",
@@ -3506,7 +3602,7 @@ const messages = {
     "moveScissors": "Makas",
     "moveRock": "Taş",
     "movePaper": "Kağıt",
-    "lockMoveBtn": "🔒 Hamleyi kilitle",
+    "lockMoveBtn": "Hamleyi kilitle",
     "statusChooseMove": "Choose your move",
     "statusPickedNotLocked": "Selected — tap Lock",
     "statusLocked": "Locked",
@@ -3533,7 +3629,7 @@ const messages = {
     "proofOfficialBadge": "Official Result",
     "proofForfeitBadge": "Forfeit",
     "proofTimeoutBadge": "Disconnected",
-    "proofWinnerTitle": "🏆 {name} Wins!",
+    "proofWinnerTitle": "{name} Wins!",
     "proofTimeoutTitle": "Opponent Timed Out — Score Recorded",
     "drawsCount": "{n} ties",
     "resultNoteLabel": "End reason",
@@ -3564,10 +3660,10 @@ const messages = {
     "errUnsupported": "Your browser does not support WebRTC.",
     "errNetwork": "Could not reach matchmaking server. Check network or use Local 2P / Practice AI.",
     "badgeSpectator": "Spectating",
-    "spectatorCount": "👀 {n}",
+    "spectatorCount": "{n} izleyici",
     "copySpectateBtn": "Copy spectate link",
     "spectatorWaitingAgree": "Spectating — waiting for players to start…",
-    "spectatorWatching": "👀 Watching live…",
+    "spectatorWatching": "Watching live…",
     "revealTimeoutErr": "Opponent failed to reveal move in time.",
     "tamperEndBtn": "End & record anomaly",
     "proofAnomalyBadge": "Protocol Anomaly",
@@ -3576,9 +3672,9 @@ const messages = {
     "oppWantsRematch": "Opponent wants a rematch! Tap Rematch to start.",
     "spectatorDisconnectedNotice": "Spectator connection lost. Reconnecting…",
     "tagline": "Geç hamle yok, değiştirme yok. Sadece adil oyun.",
-    "presetQuick": "⚡ Hızlı Oyun",
-    "presetFormal": "⚖️ Resmi Anlaşma",
-    "trustToggle": "🔒 How does anti-cheat work?",
+    "presetQuick": "Hızlı Oyun",
+    "presetFormal": "Resmi Anlaşma",
+    "trustToggle": "How does anti-cheat work?",
     "trustStep1": "Each player seals their move inside a cryptographic envelope (SHA-256 hash) before sending.",
     "trustStep2": "Neither side reveals until both sealed envelopes arrive — late throws are impossible.",
     "trustStep3": "Both browsers verify the fingerprint automatically; any tampering voids the round immediately.",
@@ -3597,7 +3693,10 @@ const messages = {
     "copiedShareLink": "Paylaşım bağlantısı kopyalandı.",
     "unexpectedError": "Beklenmeyen bir hata oluştu. Yenileyebilir veya ayarları sıfırlayabilirsiniz.",
     "reloadAppBtn": "Yeniden yükle",
-    "resetSettingsBtn": "Ayarları sıfırla"
+    "resetSettingsBtn": "Ayarları sıfırla",
+    "confirmForfeitBtn": "Pes edilsin mi?",
+    "confirmLeaveBtn": "Çıkılsın mı?",
+    "kbHint": "1–3 · ← → · Enter"
   },
   "ar": {
     "name": "العربية",
@@ -3692,8 +3791,8 @@ const messages = {
     "connOnline": "● Connected",
     "connReconnecting": "○ Reconnecting…",
     "viewContractSummary": "View locked agreement",
-    "selfOfflineNotice": "⚠️ Your network is offline. Reconnecting… (opponent will not be blamed for leaving)",
-    "peerWaitingNotice": "⏳ Waiting for opponent to reconnect ({sec}s)…",
+    "selfOfflineNotice": "Your network is offline. Reconnecting… (opponent will not be blamed for leaving)",
+    "peerWaitingNotice": "Waiting for opponent to reconnect ({sec}s)…",
     "peerTimeoutNotice": "Opponent did not respond in time (current score {h} : {g}).",
     "waitMoreBtn": "Keep waiting",
     "endTimeoutBtn": "End & save current score",
@@ -3701,7 +3800,7 @@ const messages = {
     "moveScissors": "مقص",
     "moveRock": "حجر",
     "movePaper": "ورقة",
-    "lockMoveBtn": "🔒 تثبيت الحركة",
+    "lockMoveBtn": "تثبيت الحركة",
     "statusChooseMove": "Choose your move",
     "statusPickedNotLocked": "Selected — tap Lock",
     "statusLocked": "Locked",
@@ -3728,7 +3827,7 @@ const messages = {
     "proofOfficialBadge": "Official Result",
     "proofForfeitBadge": "Forfeit",
     "proofTimeoutBadge": "Disconnected",
-    "proofWinnerTitle": "🏆 {name} Wins!",
+    "proofWinnerTitle": "{name} Wins!",
     "proofTimeoutTitle": "Opponent Timed Out — Score Recorded",
     "drawsCount": "{n} ties",
     "resultNoteLabel": "End reason",
@@ -3759,10 +3858,10 @@ const messages = {
     "errUnsupported": "Your browser does not support WebRTC.",
     "errNetwork": "Could not reach matchmaking server. Check network or use Local 2P / Practice AI.",
     "badgeSpectator": "Spectating",
-    "spectatorCount": "👀 {n}",
+    "spectatorCount": "{n} مشاهد",
     "copySpectateBtn": "Copy spectate link",
     "spectatorWaitingAgree": "Spectating — waiting for players to start…",
-    "spectatorWatching": "👀 Watching live…",
+    "spectatorWatching": "Watching live…",
     "revealTimeoutErr": "Opponent failed to reveal move in time.",
     "tamperEndBtn": "End & record anomaly",
     "proofAnomalyBadge": "Protocol Anomaly",
@@ -3771,9 +3870,9 @@ const messages = {
     "oppWantsRematch": "Opponent wants a rematch! Tap Rematch to start.",
     "spectatorDisconnectedNotice": "Spectator connection lost. Reconnecting…",
     "tagline": "لا تأخير ولا تغيير للحركة. لعب عادل تماماً.",
-    "presetQuick": "⚡ جولة سريعة",
-    "presetFormal": "⚖️ اتفاق رسمي",
-    "trustToggle": "🔒 How does anti-cheat work?",
+    "presetQuick": "جولة سريعة",
+    "presetFormal": "اتفاق رسمي",
+    "trustToggle": "How does anti-cheat work?",
     "trustStep1": "Each player seals their move inside a cryptographic envelope (SHA-256 hash) before sending.",
     "trustStep2": "Neither side reveals until both sealed envelopes arrive — late throws are impossible.",
     "trustStep3": "Both browsers verify the fingerprint automatically; any tampering voids the round immediately.",
@@ -3792,7 +3891,10 @@ const messages = {
     "copiedShareLink": "تم نسخ رابط المشاركة.",
     "unexpectedError": "حدث خطأ غير متوقع. يمكنك إعادة التحميل أو إعادة ضبط الإعدادات.",
     "reloadAppBtn": "إعادة التحميل",
-    "resetSettingsBtn": "إعادة ضبط الإعدادات"
+    "resetSettingsBtn": "إعادة ضبط الإعدادات",
+    "confirmForfeitBtn": "تأكيد الانسحاب؟",
+    "confirmLeaveBtn": "تأكيد المغادرة؟",
+    "kbHint": "1–3 · ← → · Enter"
   },
   "hi": {
     "name": "हिन्दी",
@@ -3887,8 +3989,8 @@ const messages = {
     "connOnline": "● Connected",
     "connReconnecting": "○ Reconnecting…",
     "viewContractSummary": "View locked agreement",
-    "selfOfflineNotice": "⚠️ Your network is offline. Reconnecting… (opponent will not be blamed for leaving)",
-    "peerWaitingNotice": "⏳ Waiting for opponent to reconnect ({sec}s)…",
+    "selfOfflineNotice": "Your network is offline. Reconnecting… (opponent will not be blamed for leaving)",
+    "peerWaitingNotice": "Waiting for opponent to reconnect ({sec}s)…",
     "peerTimeoutNotice": "Opponent did not respond in time (current score {h} : {g}).",
     "waitMoreBtn": "Keep waiting",
     "endTimeoutBtn": "End & save current score",
@@ -3896,7 +3998,7 @@ const messages = {
     "moveScissors": "कैंची",
     "moveRock": "पत्थर",
     "movePaper": "कागज",
-    "lockMoveBtn": "🔒 चाल लॉक करें",
+    "lockMoveBtn": "चाल लॉक करें",
     "statusChooseMove": "Choose your move",
     "statusPickedNotLocked": "Selected — tap Lock",
     "statusLocked": "Locked",
@@ -3923,7 +4025,7 @@ const messages = {
     "proofOfficialBadge": "Official Result",
     "proofForfeitBadge": "Forfeit",
     "proofTimeoutBadge": "Disconnected",
-    "proofWinnerTitle": "🏆 {name} Wins!",
+    "proofWinnerTitle": "{name} Wins!",
     "proofTimeoutTitle": "Opponent Timed Out — Score Recorded",
     "drawsCount": "{n} ties",
     "resultNoteLabel": "End reason",
@@ -3954,10 +4056,10 @@ const messages = {
     "errUnsupported": "Your browser does not support WebRTC.",
     "errNetwork": "Could not reach matchmaking server. Check network or use Local 2P / Practice AI.",
     "badgeSpectator": "Spectating",
-    "spectatorCount": "👀 {n}",
+    "spectatorCount": "{n} दर्शक",
     "copySpectateBtn": "Copy spectate link",
     "spectatorWaitingAgree": "Spectating — waiting for players to start…",
-    "spectatorWatching": "👀 Watching live…",
+    "spectatorWatching": "Watching live…",
     "revealTimeoutErr": "Opponent failed to reveal move in time.",
     "tamperEndBtn": "End & record anomaly",
     "proofAnomalyBadge": "Protocol Anomaly",
@@ -3966,9 +4068,9 @@ const messages = {
     "oppWantsRematch": "Opponent wants a rematch! Tap Rematch to start.",
     "spectatorDisconnectedNotice": "Spectator connection lost. Reconnecting…",
     "tagline": "न देर से चाल, न बदलना। बस निष्पक्ष खेल।",
-    "presetQuick": "⚡ त्वरित खेल",
-    "presetFormal": "⚖️ औपचारिक समझौता",
-    "trustToggle": "🔒 How does anti-cheat work?",
+    "presetQuick": "त्वरित खेल",
+    "presetFormal": "औपचारिक समझौता",
+    "trustToggle": "How does anti-cheat work?",
     "trustStep1": "Each player seals their move inside a cryptographic envelope (SHA-256 hash) before sending.",
     "trustStep2": "Neither side reveals until both sealed envelopes arrive — late throws are impossible.",
     "trustStep3": "Both browsers verify the fingerprint automatically; any tampering voids the round immediately.",
@@ -3987,7 +4089,10 @@ const messages = {
     "copiedShareLink": "साझा लिंक कॉपी किया गया।",
     "unexpectedError": "कुछ गलत हो गया। आप पुनः लोड कर सकते हैं या सेटिंग्स रीसेट कर सकते हैं।",
     "reloadAppBtn": "पुनः लोड करें",
-    "resetSettingsBtn": "सेटिंग्स रीसेट करें"
+    "resetSettingsBtn": "सेटिंग्स रीसेट करें",
+    "confirmForfeitBtn": "हार मानें?",
+    "confirmLeaveBtn": "बाहर निकलें?",
+    "kbHint": "1–3 · ← → · Enter"
   },
   "bn": {
     "name": "বাংলা",
@@ -4082,8 +4187,8 @@ const messages = {
     "connOnline": "● Connected",
     "connReconnecting": "○ Reconnecting…",
     "viewContractSummary": "View locked agreement",
-    "selfOfflineNotice": "⚠️ Your network is offline. Reconnecting… (opponent will not be blamed for leaving)",
-    "peerWaitingNotice": "⏳ Waiting for opponent to reconnect ({sec}s)…",
+    "selfOfflineNotice": "Your network is offline. Reconnecting… (opponent will not be blamed for leaving)",
+    "peerWaitingNotice": "Waiting for opponent to reconnect ({sec}s)…",
     "peerTimeoutNotice": "Opponent did not respond in time (current score {h} : {g}).",
     "waitMoreBtn": "Keep waiting",
     "endTimeoutBtn": "End & save current score",
@@ -4091,7 +4196,7 @@ const messages = {
     "moveScissors": "কাঁচি",
     "moveRock": "পাথর",
     "movePaper": "কাগজ",
-    "lockMoveBtn": "🔒 চাল লক করুন",
+    "lockMoveBtn": "চাল লক করুন",
     "statusChooseMove": "Choose your move",
     "statusPickedNotLocked": "Selected — tap Lock",
     "statusLocked": "Locked",
@@ -4118,7 +4223,7 @@ const messages = {
     "proofOfficialBadge": "Official Result",
     "proofForfeitBadge": "Forfeit",
     "proofTimeoutBadge": "Disconnected",
-    "proofWinnerTitle": "🏆 {name} Wins!",
+    "proofWinnerTitle": "{name} Wins!",
     "proofTimeoutTitle": "Opponent Timed Out — Score Recorded",
     "drawsCount": "{n} ties",
     "resultNoteLabel": "End reason",
@@ -4149,10 +4254,10 @@ const messages = {
     "errUnsupported": "Your browser does not support WebRTC.",
     "errNetwork": "Could not reach matchmaking server. Check network or use Local 2P / Practice AI.",
     "badgeSpectator": "Spectating",
-    "spectatorCount": "👀 {n}",
+    "spectatorCount": "{n} দর্শক",
     "copySpectateBtn": "Copy spectate link",
     "spectatorWaitingAgree": "Spectating — waiting for players to start…",
-    "spectatorWatching": "👀 Watching live…",
+    "spectatorWatching": "Watching live…",
     "revealTimeoutErr": "Opponent failed to reveal move in time.",
     "tamperEndBtn": "End & record anomaly",
     "proofAnomalyBadge": "Protocol Anomaly",
@@ -4161,9 +4266,9 @@ const messages = {
     "oppWantsRematch": "Opponent wants a rematch! Tap Rematch to start.",
     "spectatorDisconnectedNotice": "Spectator connection lost. Reconnecting…",
     "tagline": "দেরি করে চাল নয়, বদল নয়। শুধুই ন্যায্য খেলা।",
-    "presetQuick": "⚡ দ্রুত খেলা",
-    "presetFormal": "⚖️ আনুষ্ঠানিক চুক্তি",
-    "trustToggle": "🔒 How does anti-cheat work?",
+    "presetQuick": "দ্রুত খেলা",
+    "presetFormal": "আনুষ্ঠানিক চুক্তি",
+    "trustToggle": "How does anti-cheat work?",
     "trustStep1": "Each player seals their move inside a cryptographic envelope (SHA-256 hash) before sending.",
     "trustStep2": "Neither side reveals until both sealed envelopes arrive — late throws are impossible.",
     "trustStep3": "Both browsers verify the fingerprint automatically; any tampering voids the round immediately.",
@@ -4182,7 +4287,10 @@ const messages = {
     "copiedShareLink": "শেয়ার লিংক কপি হয়েছে।",
     "unexpectedError": "অপ্রত্যাশিত ত্রুটি হয়েছে। রিলোড বা সেটিংস রিসেট করুন।",
     "reloadAppBtn": "রিলোড",
-    "resetSettingsBtn": "সেটিংস রিসেট"
+    "resetSettingsBtn": "সেটিংস রিসেট",
+    "confirmForfeitBtn": "হার স্বীকার করবেন?",
+    "confirmLeaveBtn": "বের হয়ে যাবেন?",
+    "kbHint": "1–3 · ← → · Enter"
   },
   "id": {
     "name": "Bahasa Indonesia",
@@ -4277,8 +4385,8 @@ const messages = {
     "connOnline": "● Connected",
     "connReconnecting": "○ Reconnecting…",
     "viewContractSummary": "View locked agreement",
-    "selfOfflineNotice": "⚠️ Your network is offline. Reconnecting… (opponent will not be blamed for leaving)",
-    "peerWaitingNotice": "⏳ Waiting for opponent to reconnect ({sec}s)…",
+    "selfOfflineNotice": "Your network is offline. Reconnecting… (opponent will not be blamed for leaving)",
+    "peerWaitingNotice": "Waiting for opponent to reconnect ({sec}s)…",
     "peerTimeoutNotice": "Opponent did not respond in time (current score {h} : {g}).",
     "waitMoreBtn": "Keep waiting",
     "endTimeoutBtn": "End & save current score",
@@ -4286,7 +4394,7 @@ const messages = {
     "moveScissors": "Gunting",
     "moveRock": "Batu",
     "movePaper": "Kertas",
-    "lockMoveBtn": "🔒 Kunci pilihan",
+    "lockMoveBtn": "Kunci pilihan",
     "statusChooseMove": "Choose your move",
     "statusPickedNotLocked": "Selected — tap Lock",
     "statusLocked": "Locked",
@@ -4313,7 +4421,7 @@ const messages = {
     "proofOfficialBadge": "Official Result",
     "proofForfeitBadge": "Forfeit",
     "proofTimeoutBadge": "Disconnected",
-    "proofWinnerTitle": "🏆 {name} Wins!",
+    "proofWinnerTitle": "{name} Wins!",
     "proofTimeoutTitle": "Opponent Timed Out — Score Recorded",
     "drawsCount": "{n} ties",
     "resultNoteLabel": "End reason",
@@ -4344,10 +4452,10 @@ const messages = {
     "errUnsupported": "Your browser does not support WebRTC.",
     "errNetwork": "Could not reach matchmaking server. Check network or use Local 2P / Practice AI.",
     "badgeSpectator": "Spectating",
-    "spectatorCount": "👀 {n}",
+    "spectatorCount": "{n} menonton",
     "copySpectateBtn": "Copy spectate link",
     "spectatorWaitingAgree": "Spectating — waiting for players to start…",
-    "spectatorWatching": "👀 Watching live…",
+    "spectatorWatching": "Watching live…",
     "revealTimeoutErr": "Opponent failed to reveal move in time.",
     "tamperEndBtn": "End & record anomaly",
     "proofAnomalyBadge": "Protocol Anomaly",
@@ -4356,9 +4464,9 @@ const messages = {
     "oppWantsRematch": "Opponent wants a rematch! Tap Rematch to start.",
     "spectatorDisconnectedNotice": "Spectator connection lost. Reconnecting…",
     "tagline": "Tanpa telat keluar, tanpa curang. Murni adil.",
-    "presetQuick": "⚡ Cepat",
-    "presetFormal": "⚖️ Perjanjian Resmi",
-    "trustToggle": "🔒 How does anti-cheat work?",
+    "presetQuick": "Cepat",
+    "presetFormal": "Perjanjian Resmi",
+    "trustToggle": "How does anti-cheat work?",
     "trustStep1": "Each player seals their move inside a cryptographic envelope (SHA-256 hash) before sending.",
     "trustStep2": "Neither side reveals until both sealed envelopes arrive — late throws are impossible.",
     "trustStep3": "Both browsers verify the fingerprint automatically; any tampering voids the round immediately.",
@@ -4377,7 +4485,10 @@ const messages = {
     "copiedShareLink": "Tautan berbagi disalin.",
     "unexpectedError": "Terjadi kesalahan tak terduga. Muat ulang atau atur ulang setelan.",
     "reloadAppBtn": "Muat ulang",
-    "resetSettingsBtn": "Atur ulang setelan"
+    "resetSettingsBtn": "Atur ulang setelan",
+    "confirmForfeitBtn": "Yakin menyerah?",
+    "confirmLeaveBtn": "Yakin keluar?",
+    "kbHint": "1–3 · ← → · Enter"
   },
   "vi": {
     "name": "Tiếng Việt",
@@ -4472,8 +4583,8 @@ const messages = {
     "connOnline": "● Connected",
     "connReconnecting": "○ Reconnecting…",
     "viewContractSummary": "View locked agreement",
-    "selfOfflineNotice": "⚠️ Your network is offline. Reconnecting… (opponent will not be blamed for leaving)",
-    "peerWaitingNotice": "⏳ Waiting for opponent to reconnect ({sec}s)…",
+    "selfOfflineNotice": "Your network is offline. Reconnecting… (opponent will not be blamed for leaving)",
+    "peerWaitingNotice": "Waiting for opponent to reconnect ({sec}s)…",
     "peerTimeoutNotice": "Opponent did not respond in time (current score {h} : {g}).",
     "waitMoreBtn": "Keep waiting",
     "endTimeoutBtn": "End & save current score",
@@ -4481,7 +4592,7 @@ const messages = {
     "moveScissors": "Kéo",
     "moveRock": "Búa",
     "movePaper": "Bao",
-    "lockMoveBtn": "🔒 Khóa nước đi",
+    "lockMoveBtn": "Khóa nước đi",
     "statusChooseMove": "Choose your move",
     "statusPickedNotLocked": "Selected — tap Lock",
     "statusLocked": "Locked",
@@ -4508,7 +4619,7 @@ const messages = {
     "proofOfficialBadge": "Official Result",
     "proofForfeitBadge": "Forfeit",
     "proofTimeoutBadge": "Disconnected",
-    "proofWinnerTitle": "🏆 {name} Wins!",
+    "proofWinnerTitle": "{name} Wins!",
     "proofTimeoutTitle": "Opponent Timed Out — Score Recorded",
     "drawsCount": "{n} ties",
     "resultNoteLabel": "End reason",
@@ -4539,10 +4650,10 @@ const messages = {
     "errUnsupported": "Your browser does not support WebRTC.",
     "errNetwork": "Could not reach matchmaking server. Check network or use Local 2P / Practice AI.",
     "badgeSpectator": "Spectating",
-    "spectatorCount": "👀 {n}",
+    "spectatorCount": "{n} đang xem",
     "copySpectateBtn": "Copy spectate link",
     "spectatorWaitingAgree": "Spectating — waiting for players to start…",
-    "spectatorWatching": "👀 Watching live…",
+    "spectatorWatching": "Watching live…",
     "revealTimeoutErr": "Opponent failed to reveal move in time.",
     "tamperEndBtn": "End & record anomaly",
     "proofAnomalyBadge": "Protocol Anomaly",
@@ -4551,9 +4662,9 @@ const messages = {
     "oppWantsRematch": "Opponent wants a rematch! Tap Rematch to start.",
     "spectatorDisconnectedNotice": "Spectator connection lost. Reconnecting…",
     "tagline": "Không ra chậm, không đổi nước. Hoàn toàn công bằng.",
-    "presetQuick": "⚡ Chơi nhanh",
-    "presetFormal": "⚖️ Thỏa thuận chính thức",
-    "trustToggle": "🔒 How does anti-cheat work?",
+    "presetQuick": "Chơi nhanh",
+    "presetFormal": "Thỏa thuận chính thức",
+    "trustToggle": "How does anti-cheat work?",
     "trustStep1": "Each player seals their move inside a cryptographic envelope (SHA-256 hash) before sending.",
     "trustStep2": "Neither side reveals until both sealed envelopes arrive — late throws are impossible.",
     "trustStep3": "Both browsers verify the fingerprint automatically; any tampering voids the round immediately.",
@@ -4572,7 +4683,10 @@ const messages = {
     "copiedShareLink": "Đã sao chép liên kết chia sẻ.",
     "unexpectedError": "Đã xảy ra lỗi ngoài ý muốn. Bạn có thể tải lại hoặc đặt lại cài đặt.",
     "reloadAppBtn": "Tải lại",
-    "resetSettingsBtn": "Đặt lại cài đặt"
+    "resetSettingsBtn": "Đặt lại cài đặt",
+    "confirmForfeitBtn": "Xác nhận đầu hàng?",
+    "confirmLeaveBtn": "Xác nhận rời phòng?",
+    "kbHint": "1–3 · ← → · Enter"
   },
   "th": {
     "name": "ไทย",
@@ -4667,8 +4781,8 @@ const messages = {
     "connOnline": "● Connected",
     "connReconnecting": "○ Reconnecting…",
     "viewContractSummary": "View locked agreement",
-    "selfOfflineNotice": "⚠️ Your network is offline. Reconnecting… (opponent will not be blamed for leaving)",
-    "peerWaitingNotice": "⏳ Waiting for opponent to reconnect ({sec}s)…",
+    "selfOfflineNotice": "Your network is offline. Reconnecting… (opponent will not be blamed for leaving)",
+    "peerWaitingNotice": "Waiting for opponent to reconnect ({sec}s)…",
     "peerTimeoutNotice": "Opponent did not respond in time (current score {h} : {g}).",
     "waitMoreBtn": "Keep waiting",
     "endTimeoutBtn": "End & save current score",
@@ -4676,7 +4790,7 @@ const messages = {
     "moveScissors": "กรรไกร",
     "moveRock": "ค้อน",
     "movePaper": "กระดาษ",
-    "lockMoveBtn": "🔒 ล็อกการออกมือ",
+    "lockMoveBtn": "ล็อกการออกมือ",
     "statusChooseMove": "Choose your move",
     "statusPickedNotLocked": "Selected — tap Lock",
     "statusLocked": "Locked",
@@ -4703,7 +4817,7 @@ const messages = {
     "proofOfficialBadge": "Official Result",
     "proofForfeitBadge": "Forfeit",
     "proofTimeoutBadge": "Disconnected",
-    "proofWinnerTitle": "🏆 {name} Wins!",
+    "proofWinnerTitle": "{name} Wins!",
     "proofTimeoutTitle": "Opponent Timed Out — Score Recorded",
     "drawsCount": "{n} ties",
     "resultNoteLabel": "End reason",
@@ -4734,10 +4848,10 @@ const messages = {
     "errUnsupported": "Your browser does not support WebRTC.",
     "errNetwork": "Could not reach matchmaking server. Check network or use Local 2P / Practice AI.",
     "badgeSpectator": "Spectating",
-    "spectatorCount": "👀 {n}",
+    "spectatorCount": "ผู้ชม {n}",
     "copySpectateBtn": "Copy spectate link",
     "spectatorWaitingAgree": "Spectating — waiting for players to start…",
-    "spectatorWatching": "👀 Watching live…",
+    "spectatorWatching": "Watching live…",
     "revealTimeoutErr": "Opponent failed to reveal move in time.",
     "tamperEndBtn": "End & record anomaly",
     "proofAnomalyBadge": "Protocol Anomaly",
@@ -4746,9 +4860,9 @@ const messages = {
     "oppWantsRematch": "Opponent wants a rematch! Tap Rematch to start.",
     "spectatorDisconnectedNotice": "Spectator connection lost. Reconnecting…",
     "tagline": "ไม่ออกช้า ไม่เปลี่ยนมือ ยุติธรรม 100%",
-    "presetQuick": "⚡ เล่นเร็ว",
-    "presetFormal": "⚖️ ข้อตกลงเป็นทางการ",
-    "trustToggle": "🔒 How does anti-cheat work?",
+    "presetQuick": "เล่นเร็ว",
+    "presetFormal": "ข้อตกลงเป็นทางการ",
+    "trustToggle": "How does anti-cheat work?",
     "trustStep1": "Each player seals their move inside a cryptographic envelope (SHA-256 hash) before sending.",
     "trustStep2": "Neither side reveals until both sealed envelopes arrive — late throws are impossible.",
     "trustStep3": "Both browsers verify the fingerprint automatically; any tampering voids the round immediately.",
@@ -4767,10 +4881,12 @@ const messages = {
     "copiedShareLink": "คัดลอกลิงก์แชร์แล้ว",
     "unexpectedError": "เกิดข้อผิดพลาดที่ไม่คาดคิด คุณสามารถโหลดใหม่หรือรีเซ็ตการตั้งค่าได้",
     "reloadAppBtn": "โหลดใหม่",
-    "resetSettingsBtn": "รีเซ็ตการตั้งค่า"
+    "resetSettingsBtn": "รีเซ็ตการตั้งค่า",
+    "confirmForfeitBtn": "ยืนยันยอมแพ้?",
+    "confirmLeaveBtn": "ยืนยันออก?",
+    "kbHint": "1–3 · ← → · Enter"
   }
 };
-
 function matchLanguage(tag) {
   if (!tag) return;
   const [base, ...parts] = tag.toLowerCase().replaceAll('_', '-').split('-');
@@ -6896,6 +7012,51 @@ if (typeof module !== 'undefined' && module.exports) {
     node.replaceChildren(createMoveSvg(kind, false));
   }
 
+  function createUiSvg(kind) {
+    const svg = svgEl('svg', { viewBox: '0 0 24 24', class: 'ui-ico', 'aria-hidden': 'true' });
+    if (kind === 'clock') {
+      svg.append(
+        svgEl('circle', { cx: 12, cy: 12, r: 9 }),
+        svgEl('path', { d: 'M12 7v5l3 2' })
+      );
+    } else if (kind === 'lock') {
+      svg.append(
+        svgEl('rect', { x: 5, y: 11, width: 14, height: 10, rx: 2 }),
+        svgEl('path', { d: 'M8 11V7a4 4 0 0 1 8 0v4' })
+      );
+    } else if (kind === 'duel') {
+      svg.append(
+        svgEl('path', { d: 'M5 19L19 5M14 5h5v5M5 5l14 14M10 5H5v5' })
+      );
+    }
+    return svg;
+  }
+
+  function drawUiCanvasIcon(ctx, kind, cx, cy, size, color) {
+    const s = size / 24;
+    ctx.save();
+    ctx.translate(cx - size / 2, cy - size / 2);
+    ctx.scale(s, s);
+    ctx.strokeStyle = color;
+    ctx.lineWidth = 2.2;
+    ctx.lineCap = 'round';
+    ctx.lineJoin = 'round';
+    if (kind === 'lock') {
+      ctx.strokeRect(5, 11, 14, 10);
+      ctx.beginPath();
+      ctx.arc(12, 11, 4, Math.PI, 0);
+      ctx.stroke();
+    } else if (kind === 'clock') {
+      ctx.beginPath(); ctx.arc(12, 12, 9, 0, Math.PI * 2); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(12, 7); ctx.lineTo(12, 12); ctx.lineTo(15, 14); ctx.stroke();
+    } else if (kind === 'scale') {
+      ctx.beginPath(); ctx.moveTo(12, 3); ctx.lineTo(12, 21); ctx.moveTo(5, 7); ctx.lineTo(19, 7); ctx.moveTo(8, 21); ctx.lineTo(16, 21); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(7, 7); ctx.lineTo(4, 14); ctx.lineTo(10, 14); ctx.closePath(); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(17, 7); ctx.lineTo(14, 14); ctx.lineTo(20, 14); ctx.closePath(); ctx.stroke();
+    }
+    ctx.restore();
+  }
+
   function drawMoveCanvasIcon(ctx, kind, cx, cy, size, color) {
     const s = size / 64;
     ctx.save();
@@ -6964,6 +7125,30 @@ if (typeof module !== 'undefined' && module.exports) {
   let oppRematchReady = false;
   let forfeitPending = false;
   let hostForfeitedAt = 0;
+  let armedBtnId = null;
+  let armedTimer = null;
+
+  function disarmDangerBtns() {
+    if (armedTimer) { clearTimeout(armedTimer); armedTimer = null; }
+    if (!armedBtnId) return;
+    const prev = el(armedBtnId);
+    if (prev) {
+      prev.classList.remove('is-armed');
+      const key = prev.dataset.text;
+      if (key && T()[key]) prev.textContent = T()[key];
+    }
+    armedBtnId = null;
+  }
+
+  function armDangerBtn(btnId, confirmKey) {
+    disarmDangerBtns();
+    const btn = el(btnId);
+    if (!btn) return;
+    armedBtnId = btnId;
+    btn.classList.add('is-armed');
+    btn.textContent = T()[confirmKey] || btn.textContent;
+    armedTimer = setTimeout(disarmDangerBtns, 3000);
+  }
 
   // Local 2P state
   let localTurn = 'host'; // 'host' | 'guest'
@@ -7377,6 +7562,7 @@ if (typeof module !== 'undefined' && module.exports) {
       el(id).setAttribute('aria-pressed', sel);
       el(id).setAttribute('aria-selected', sel);
     }
+    if (el('nicknameRow')) el('nicknameRow').hidden = tab === 'solo';
     el('paneJoin').hidden = tab !== 'join';
     el('contractSetupBox').hidden = tab === 'join';
     el('paneLocalName').hidden = tab !== 'local';
@@ -7403,6 +7589,7 @@ if (typeof module !== 'undefined' && module.exports) {
   }
 
   function teardownSession() {
+    disarmDangerBtns();
     clearRoundTimers();
     clearPeerWaitTimer();
     if (pvpSession) { pvpSession.close(); pvpSession = null; }
@@ -7605,6 +7792,7 @@ if (typeof module !== 'undefined' && module.exports) {
   }
 
   function startNewRound() {
+    disarmDangerBtns();
     clearRoundTimers();
     if (!match || match.status !== 'playing') return;
     myReadyNext = false;
@@ -7673,7 +7861,7 @@ if (typeof module !== 'undefined' && module.exports) {
     roundSecondsLeft = limit;
     pill.hidden = false;
     pill.className = 'timer-pill';
-    pill.textContent = `⏱ ${roundSecondsLeft}s`;
+    pill.replaceChildren(createUiSvg('clock'), document.createTextNode(`${roundSecondsLeft}s`));
     roundTimer = setInterval(() => {
       if (!roundState || roundState.settled || disconnectKind) return;
       if (roundState.myLocked && roundState.oppCommit) {
@@ -7683,7 +7871,7 @@ if (typeof module !== 'undefined' && module.exports) {
         return;
       }
       roundSecondsLeft--;
-      pill.textContent = `⏱ ${Math.max(0, roundSecondsLeft)}s`;
+      pill.replaceChildren(createUiSvg('clock'), document.createTextNode(`${Math.max(0, roundSecondsLeft)}s`));
       pill.className = 'timer-pill' + (roundSecondsLeft <= 5 ? ' is-urgent' : '');
       if (roundSecondsLeft <= 0) {
         clearInterval(roundTimer);
@@ -7710,8 +7898,6 @@ if (typeof module !== 'undefined' && module.exports) {
 
     const selfHand = el('selfHand');
     const oppHand = el('oppHand');
-    const selfTag = el('selfCommitTag');
-    const oppTag = el('oppCommitTag');
     const banner = el('roundBanner');
 
     selfHand.className = 'hand-orb';
@@ -7723,12 +7909,8 @@ if (typeof module !== 'undefined' && module.exports) {
       const oppM = roundState.oppMove;
       setOrbIcon(selfHand, myM || 'unknown');
       setOrbIcon(oppHand, oppM || 'unknown');
-      el('selfSlotStatus').textContent = moveLabel(myM) + (roundState.myAuto ? ' · ⏱' : '');
-      el('oppSlotStatus').textContent = moveLabel(oppM) + (roundState.oppAuto ? ' · ⏱' : '');
-      selfTag.hidden = !roundState.myCommit;
-      selfTag.textContent = roundState.myCommit ? `SHA ${roundState.myCommit.slice(0, 8)}` : '';
-      oppTag.hidden = !roundState.oppCommit;
-      oppTag.textContent = roundState.oppCommit ? `SHA ${roundState.oppCommit.slice(0, 8)}` : '';
+      el('selfSlotStatus').textContent = moveLabel(myM) + (roundState.myAuto ? ' · auto' : '');
+      el('oppSlotStatus').textContent = moveLabel(oppM) + (roundState.oppAuto ? ' · auto' : '');
 
       const last = match.history[match.history.length - 1];
       if (last) {
@@ -7761,7 +7943,7 @@ if (typeof module !== 'undefined' && module.exports) {
       banner.textContent = errTxt;
       el('verifyBadge').hidden = false;
       el('verifyBadge').className = 'verify-badge is-tamper';
-      el('verifyBadge').textContent = '⚠ ' + errTxt;
+      el('verifyBadge').textContent = '! ' + errTxt;
       el('tamperEndBtn').hidden = isSpectator;
       el('movePicker').hidden = true;
     } else {
@@ -7769,31 +7951,24 @@ if (typeof module !== 'undefined' && module.exports) {
       if (roundState.myLocked) {
         setOrbIcon(selfHand, 'locked');
         selfHand.classList.add('is-locked');
-        el('selfSlotStatus').textContent = t.statusLocked + (roundState.myAuto ? ' (⏱)' : '');
-        selfTag.hidden = false;
-        selfTag.textContent = `SHA ${roundState.myCommit.slice(0, 8)}…`;
+        el('selfSlotStatus').textContent = t.statusLocked + (roundState.myAuto ? ' (auto)' : '');
       } else if (roundState.myDraft) {
         // Anti-peek: do not expose the drafted move icon in the large stage orb
         setOrbIcon(selfHand, 'pending');
         selfHand.classList.add('is-pending');
         el('selfSlotStatus').textContent = t.statusPickedNotLocked;
-        selfTag.hidden = true;
       } else {
         setOrbIcon(selfHand, 'unknown');
         el('selfSlotStatus').textContent = t.statusChooseMove;
-        selfTag.hidden = true;
       }
 
       if (roundState.oppCommit) {
         setOrbIcon(oppHand, 'locked');
         oppHand.classList.add('is-locked');
         el('oppSlotStatus').textContent = t.statusOppLocked;
-        oppTag.hidden = false;
-        oppTag.textContent = `SHA ${roundState.oppCommit.slice(0, 8)}…`;
       } else {
         setOrbIcon(oppHand, 'thinking');
         el('oppSlotStatus').textContent = isLocal ? t.statusWaitingTurn : t.statusThinking;
-        oppTag.hidden = true;
       }
       banner.textContent = isSpectator ? t.spectatorWatching : (roundState.myLocked ? t.waitingOppLock : 'VS');
       el('movePicker').hidden = isSpectator;
@@ -8102,23 +8277,25 @@ if (typeof module !== 'undefined' && module.exports) {
       const row = document.createElement('div');
       row.className = 'proof-round-row';
       const resTxt = h.outcome === 'draw' ? t.roundTieShort : (h.outcome === 'host' ? `${hName} ✓` : `${gName} ✓`);
-      const autoTag = (h.hostAuto || h.guestAuto) ? ' ⏱' : '';
       const leftSpan = document.createElement('span');
       leftSpan.className = 'proof-round-moves';
       leftSpan.append(
         document.createTextNode(`#${h.round}`),
         createMoveSvg(h.hostMove, true),
         document.createTextNode('vs'),
-        createMoveSvg(h.guestMove, true),
-        document.createTextNode(autoTag)
+        createMoveSvg(h.guestMove, true)
       );
+      if (h.hostAuto || h.guestAuto) leftSpan.append(createUiSvg('clock'));
       const rightStrong = document.createElement('strong');
       rightStrong.textContent = resTxt;
       row.append(leftSpan, rightStrong);
       rBox.appendChild(row);
     }
 
-    el('proofVerifyFoot').textContent = '🔒 ' + t.verifiedAllCount.replaceAll('{n}', String(match.history.length));
+    el('proofVerifyFoot').replaceChildren(
+      createUiSvg('lock'),
+      document.createTextNode(t.verifiedAllCount.replaceAll('{n}', String(match.history.length)))
+    );
     myRematchReady = false;
     oppRematchReady = false;
     el('rematchNotice').hidden = true;
@@ -8127,8 +8304,8 @@ if (typeof module !== 'undefined' && module.exports) {
     showView('viewProof');
   }
 
-  function downloadProofPng() {
-    if (!match) return;
+  function renderProofCanvasBlob() {
+    if (!match) return Promise.resolve(null);
     const t = T();
     const hName = displayHostName();
     const gName = displayGuestName();
@@ -8151,7 +8328,7 @@ if (typeof module !== 'undefined' && module.exports) {
     canvas.width = W;
     canvas.height = H;
     const ctx = canvas.getContext('2d');
-    if (!ctx) return;
+    if (!ctx) return Promise.resolve(null);
 
     ctx.fillStyle = '#f5f3ec';
     ctx.fillRect(0, 0, W, H);
@@ -8221,7 +8398,9 @@ if (typeof module !== 'undefined' && module.exports) {
       ctx.fillStyle = '#1f4536';
       ctx.font = '700 21px system-ui, -apple-system, sans-serif';
       const sTxt = match.contract.stakes.length > 32 ? match.contract.stakes.slice(0, 31) + '…' : match.contract.stakes;
-      ctx.fillText(`⚖️ ${sTxt}`, W / 2, y + 30);
+      const tw = ctx.measureText(sTxt).width;
+      drawUiCanvasIcon(ctx, 'scale', W / 2 - tw / 2 - 16, y + 23, 20, '#1f4536');
+      ctx.fillText(sTxt, W / 2 + 8, y + 30);
       y += 46;
     }
 
@@ -8263,8 +8442,7 @@ if (typeof module !== 'undefined' && module.exports) {
         ctx.fillText('vs', 132, y);
         drawMoveCanvasIcon(ctx, h.guestMove, 168, y - 6, 20, '#24231f');
         if (h.hostAuto || h.guestAuto) {
-          ctx.fillStyle = '#9a5b13';
-          ctx.fillText('⏱', 188, y);
+          drawUiCanvasIcon(ctx, 'clock', 194, y - 6, 16, '#9a5b13');
         }
         ctx.textAlign = 'right';
         ctx.fillStyle = '#23684a';
@@ -8296,23 +8474,27 @@ if (typeof module !== 'undefined' && module.exports) {
     }
 
     ctx.textAlign = 'left';
+    drawUiCanvasIcon(ctx, 'lock', 64, H - 78, 17, '#23684a');
     ctx.fillStyle = '#23684a';
     ctx.font = '600 17px system-ui, -apple-system, sans-serif';
-    ctx.fillText(`🔒 ${t.verifiedAllCount.replaceAll('{n}', String(match.history.length))}`, 56, H - 72);
+    ctx.fillText(t.verifiedAllCount.replaceAll('{n}', String(match.history.length)), 78, H - 72);
     ctx.fillStyle = '#6c665c';
     ctx.font = '500 15px system-ui, -apple-system, sans-serif';
     ctx.fillText('peterkuo.github.io/rock-paper-scissors/', 56, H - 48);
 
-    canvas.toBlob(blob => {
-      if (!blob) return;
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement('a');
-      a.setAttribute('href', url);
-      a.download = `rps-proof-${new Date().toISOString().slice(0, 10)}.png`;
-      a.click();
-      setTimeout(() => URL.revokeObjectURL(url), 1500);
-      showToast(t.downloadedProof, el('downloadProofBtn'));
-    }, 'image/png');
+    return new Promise(resolve => canvas.toBlob(blob => resolve(blob || null), 'image/png'));
+  }
+
+  async function downloadProofPng() {
+    const blob = await renderProofCanvasBlob();
+    if (!blob) return;
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.setAttribute('href', url);
+    a.download = `rps-proof-${new Date().toISOString().slice(0, 10)}.png`;
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(url), 1500);
+    showToast(T().downloadedProof, el('downloadProofBtn'));
   }
 
   // --- Online P2P Message Protocol ---
@@ -8417,10 +8599,25 @@ if (typeof module !== 'undefined' && module.exports) {
         hostName: typeof msg.hostName === 'string' ? msg.hostName.slice(0, 24) : '',
         guestName: savedGuest
       };
+      if (msg.autoStart && !E.requiresAgreement(pendingContract)) {
+        if (msg.contractFp && msg.contractFp !== E.contractFingerprint(pendingContract)) return;
+        if (savedGuest && pvpSession) pvpSession.send({ type: 'guest_name', guestName: savedGuest });
+        beginMatch(pendingContract, pendingNames, msg.matchId);
+        return;
+      }
       el('agreeAcceptBtn').disabled = false;
       el('agreeGuestNameInput').value = savedGuest;
       renderAgreementView(false);
       showView('viewAgree');
+    } else if (msg.type === 'guest_name' && myRole === 'host' && match) {
+      const gName = typeof msg.guestName === 'string' ? msg.guestName.trim().slice(0, 24) : '';
+      if (gName) {
+        pendingNames.guestName = gName;
+        match.guestName = gName;
+        updateScoreboard();
+        renderStage();
+        broadcastSpectators();
+      }
     } else if (msg.type === 'agree' && myRole === 'host') {
       if (msg.contractFp && msg.contractFp !== E.contractFingerprint(pendingContract)) return;
       pendingNames.guestName = typeof msg.guestName === 'string' ? msg.guestName.slice(0, 24) : '';
@@ -8612,6 +8809,17 @@ if (typeof module !== 'undefined' && module.exports) {
             }
             updateScoreboard();
             renderStage();
+          } else if (!E.requiresAgreement(pendingContract)) {
+            const nextMatchId = E.generateNonce().slice(0, 16);
+            pvpSession.send({
+              type: 'hello',
+              contract: pendingContract,
+              hostName: pendingNames.hostName,
+              autoStart: true,
+              matchId: nextMatchId,
+              contractFp: E.contractFingerprint(pendingContract)
+            });
+            beginMatch(pendingContract, pendingNames, nextMatchId);
           } else {
             pvpSession.send({ type: 'hello', contract: pendingContract, hostName: pendingNames.hostName });
             renderAgreementView(true);
@@ -8756,6 +8964,12 @@ if (typeof module !== 'undefined' && module.exports) {
     copyText(buildInviteShareMessage(roomCode), T().copiedInvite.replace('{code}', roomCode), el('copyInviteBtn'));
   };
   el('joinRoomBtn').onclick = () => startOnlineGuest(el('joinCodeInput').value);
+  el('joinCodeInput').addEventListener('keydown', ev => {
+    if (ev.key === 'Enter') {
+      ev.preventDefault();
+      startOnlineGuest(el('joinCodeInput').value);
+    }
+  });
 
   el('startLocalBtn').onclick = () => {
     teardownSession();
@@ -8908,6 +9122,11 @@ if (typeof module !== 'undefined' && module.exports) {
 
   el('forfeitBtn').onclick = () => {
     if (isSpectator || forfeitPending || !match || match.status !== 'playing') return;
+    if (armedBtnId !== 'forfeitBtn') {
+      armDangerBtn('forfeitBtn', 'confirmForfeitBtn');
+      return;
+    }
+    disarmDangerBtns();
     if (sessionMode === 'online' && pvpSession && pvpConnected) {
       forfeitPending = true;
       renderStage();
@@ -8931,7 +9150,15 @@ if (typeof module !== 'undefined' && module.exports) {
     if (!roomCode) return;
     copyText(buildRoomInviteUrl(roomCode), T().copiedInvite.replace('{code}', roomCode), el('copySpectateBtn'));
   };
-  el('leaveArenaBtn').onclick = () => { teardownSession(); showView('viewLobby'); };
+  el('leaveArenaBtn').onclick = () => {
+    if (match && match.status === 'playing' && !isSpectator && armedBtnId !== 'leaveArenaBtn') {
+      armDangerBtn('leaveArenaBtn', 'confirmLeaveBtn');
+      return;
+    }
+    disarmDangerBtns();
+    teardownSession();
+    showView('viewLobby');
+  };
 
   el('waitMoreBtn').onclick = () => {
     if (sessionMode === 'online' && match && match.status === 'playing') startPeerWaitCountdown();
@@ -8953,11 +9180,26 @@ if (typeof module !== 'undefined' && module.exports) {
     }, el('shareAppBtn'));
   }
   if (el('shareProofBtn')) {
-    el('shareProofBtn').onclick = () => {
+    el('shareProofBtn').onclick = async () => {
+      const title = T().appTitle;
       const text = match
-        ? `${T().appTitle} — ${displayHostName()} ${match.hostWins}:${match.guestWins} ${displayGuestName()}`
+        ? `${title} — ${displayHostName()} ${match.hostWins}:${match.guestWins} ${displayGuestName()}`
         : T().tagline;
-      shareContent({ title: T().appTitle, text, url: cleanShareUrl() }, el('shareProofBtn'));
+      try {
+        if (typeof navigator.share === 'function' && typeof navigator.canShare === 'function' && typeof File === 'function') {
+          const blob = await renderProofCanvasBlob();
+          if (blob) {
+            const file = new File([blob], `rps-proof-${new Date().toISOString().slice(0, 10)}.png`, { type: 'image/png' });
+            if (navigator.canShare({ files: [file] })) {
+              await navigator.share({ title, text, files: [file] });
+              return;
+            }
+          }
+        }
+      } catch (err) {
+        if (err && err.name === 'AbortError') return;
+      }
+      shareContent({ title, text, url: cleanShareUrl() }, el('shareProofBtn'));
     };
   }
   if (el('errorReloadBtn')) {
@@ -9000,6 +9242,7 @@ if (typeof module !== 'undefined' && module.exports) {
   for (const [code, text] of Object.entries(messages)) languageEl.add(new Option(text.name, code));
 
   function translate() {
+    disarmDangerBtns();
     const code = currentLang();
     const t = messages[code] || messages.en;
     document.documentElement.lang = code;
@@ -9056,7 +9299,7 @@ if (typeof module !== 'undefined' && module.exports) {
         const parts = [];
         if (previewHost) parts.push(T().joinPreviewHost.replace('{host}', previewHost));
         if (previewStakes) parts.push(previewStakes);
-        el('joinPreviewBanner').textContent = '⚔️ ' + parts.join('｜');
+        el('joinPreviewBanner').replaceChildren(createUiSvg('duel'), document.createTextNode(parts.join('｜')));
         el('joinPreviewBanner').hidden = false;
       }
       if (location.protocol !== 'file:') {

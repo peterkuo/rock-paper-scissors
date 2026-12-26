@@ -162,6 +162,51 @@
     node.replaceChildren(createMoveSvg(kind, false));
   }
 
+  function createUiSvg(kind) {
+    const svg = svgEl('svg', { viewBox: '0 0 24 24', class: 'ui-ico', 'aria-hidden': 'true' });
+    if (kind === 'clock') {
+      svg.append(
+        svgEl('circle', { cx: 12, cy: 12, r: 9 }),
+        svgEl('path', { d: 'M12 7v5l3 2' })
+      );
+    } else if (kind === 'lock') {
+      svg.append(
+        svgEl('rect', { x: 5, y: 11, width: 14, height: 10, rx: 2 }),
+        svgEl('path', { d: 'M8 11V7a4 4 0 0 1 8 0v4' })
+      );
+    } else if (kind === 'duel') {
+      svg.append(
+        svgEl('path', { d: 'M5 19L19 5M14 5h5v5M5 5l14 14M10 5H5v5' })
+      );
+    }
+    return svg;
+  }
+
+  function drawUiCanvasIcon(ctx, kind, cx, cy, size, color) {
+    const s = size / 24;
+    ctx.save();
+    ctx.translate(cx - size / 2, cy - size / 2);
+    ctx.scale(s, s);
+    ctx.strokeStyle = color;
+    ctx.lineWidth = 2.2;
+    ctx.lineCap = 'round';
+    ctx.lineJoin = 'round';
+    if (kind === 'lock') {
+      ctx.strokeRect(5, 11, 14, 10);
+      ctx.beginPath();
+      ctx.arc(12, 11, 4, Math.PI, 0);
+      ctx.stroke();
+    } else if (kind === 'clock') {
+      ctx.beginPath(); ctx.arc(12, 12, 9, 0, Math.PI * 2); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(12, 7); ctx.lineTo(12, 12); ctx.lineTo(15, 14); ctx.stroke();
+    } else if (kind === 'scale') {
+      ctx.beginPath(); ctx.moveTo(12, 3); ctx.lineTo(12, 21); ctx.moveTo(5, 7); ctx.lineTo(19, 7); ctx.moveTo(8, 21); ctx.lineTo(16, 21); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(7, 7); ctx.lineTo(4, 14); ctx.lineTo(10, 14); ctx.closePath(); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(17, 7); ctx.lineTo(14, 14); ctx.lineTo(20, 14); ctx.closePath(); ctx.stroke();
+    }
+    ctx.restore();
+  }
+
   function drawMoveCanvasIcon(ctx, kind, cx, cy, size, color) {
     const s = size / 64;
     ctx.save();
@@ -230,6 +275,30 @@
   let oppRematchReady = false;
   let forfeitPending = false;
   let hostForfeitedAt = 0;
+  let armedBtnId = null;
+  let armedTimer = null;
+
+  function disarmDangerBtns() {
+    if (armedTimer) { clearTimeout(armedTimer); armedTimer = null; }
+    if (!armedBtnId) return;
+    const prev = el(armedBtnId);
+    if (prev) {
+      prev.classList.remove('is-armed');
+      const key = prev.dataset.text;
+      if (key && T()[key]) prev.textContent = T()[key];
+    }
+    armedBtnId = null;
+  }
+
+  function armDangerBtn(btnId, confirmKey) {
+    disarmDangerBtns();
+    const btn = el(btnId);
+    if (!btn) return;
+    armedBtnId = btnId;
+    btn.classList.add('is-armed');
+    btn.textContent = T()[confirmKey] || btn.textContent;
+    armedTimer = setTimeout(disarmDangerBtns, 3000);
+  }
 
   // Local 2P state
   let localTurn = 'host'; // 'host' | 'guest'
@@ -643,6 +712,7 @@
       el(id).setAttribute('aria-pressed', sel);
       el(id).setAttribute('aria-selected', sel);
     }
+    if (el('nicknameRow')) el('nicknameRow').hidden = tab === 'solo';
     el('paneJoin').hidden = tab !== 'join';
     el('contractSetupBox').hidden = tab === 'join';
     el('paneLocalName').hidden = tab !== 'local';
@@ -669,6 +739,7 @@
   }
 
   function teardownSession() {
+    disarmDangerBtns();
     clearRoundTimers();
     clearPeerWaitTimer();
     if (pvpSession) { pvpSession.close(); pvpSession = null; }
@@ -871,6 +942,7 @@
   }
 
   function startNewRound() {
+    disarmDangerBtns();
     clearRoundTimers();
     if (!match || match.status !== 'playing') return;
     myReadyNext = false;
@@ -939,7 +1011,7 @@
     roundSecondsLeft = limit;
     pill.hidden = false;
     pill.className = 'timer-pill';
-    pill.textContent = `⏱ ${roundSecondsLeft}s`;
+    pill.replaceChildren(createUiSvg('clock'), document.createTextNode(`${roundSecondsLeft}s`));
     roundTimer = setInterval(() => {
       if (!roundState || roundState.settled || disconnectKind) return;
       if (roundState.myLocked && roundState.oppCommit) {
@@ -949,7 +1021,7 @@
         return;
       }
       roundSecondsLeft--;
-      pill.textContent = `⏱ ${Math.max(0, roundSecondsLeft)}s`;
+      pill.replaceChildren(createUiSvg('clock'), document.createTextNode(`${Math.max(0, roundSecondsLeft)}s`));
       pill.className = 'timer-pill' + (roundSecondsLeft <= 5 ? ' is-urgent' : '');
       if (roundSecondsLeft <= 0) {
         clearInterval(roundTimer);
@@ -976,8 +1048,6 @@
 
     const selfHand = el('selfHand');
     const oppHand = el('oppHand');
-    const selfTag = el('selfCommitTag');
-    const oppTag = el('oppCommitTag');
     const banner = el('roundBanner');
 
     selfHand.className = 'hand-orb';
@@ -989,12 +1059,8 @@
       const oppM = roundState.oppMove;
       setOrbIcon(selfHand, myM || 'unknown');
       setOrbIcon(oppHand, oppM || 'unknown');
-      el('selfSlotStatus').textContent = moveLabel(myM) + (roundState.myAuto ? ' · ⏱' : '');
-      el('oppSlotStatus').textContent = moveLabel(oppM) + (roundState.oppAuto ? ' · ⏱' : '');
-      selfTag.hidden = !roundState.myCommit;
-      selfTag.textContent = roundState.myCommit ? `SHA ${roundState.myCommit.slice(0, 8)}` : '';
-      oppTag.hidden = !roundState.oppCommit;
-      oppTag.textContent = roundState.oppCommit ? `SHA ${roundState.oppCommit.slice(0, 8)}` : '';
+      el('selfSlotStatus').textContent = moveLabel(myM) + (roundState.myAuto ? ' · auto' : '');
+      el('oppSlotStatus').textContent = moveLabel(oppM) + (roundState.oppAuto ? ' · auto' : '');
 
       const last = match.history[match.history.length - 1];
       if (last) {
@@ -1027,7 +1093,7 @@
       banner.textContent = errTxt;
       el('verifyBadge').hidden = false;
       el('verifyBadge').className = 'verify-badge is-tamper';
-      el('verifyBadge').textContent = '⚠ ' + errTxt;
+      el('verifyBadge').textContent = '! ' + errTxt;
       el('tamperEndBtn').hidden = isSpectator;
       el('movePicker').hidden = true;
     } else {
@@ -1035,31 +1101,24 @@
       if (roundState.myLocked) {
         setOrbIcon(selfHand, 'locked');
         selfHand.classList.add('is-locked');
-        el('selfSlotStatus').textContent = t.statusLocked + (roundState.myAuto ? ' (⏱)' : '');
-        selfTag.hidden = false;
-        selfTag.textContent = `SHA ${roundState.myCommit.slice(0, 8)}…`;
+        el('selfSlotStatus').textContent = t.statusLocked + (roundState.myAuto ? ' (auto)' : '');
       } else if (roundState.myDraft) {
         // Anti-peek: do not expose the drafted move icon in the large stage orb
         setOrbIcon(selfHand, 'pending');
         selfHand.classList.add('is-pending');
         el('selfSlotStatus').textContent = t.statusPickedNotLocked;
-        selfTag.hidden = true;
       } else {
         setOrbIcon(selfHand, 'unknown');
         el('selfSlotStatus').textContent = t.statusChooseMove;
-        selfTag.hidden = true;
       }
 
       if (roundState.oppCommit) {
         setOrbIcon(oppHand, 'locked');
         oppHand.classList.add('is-locked');
         el('oppSlotStatus').textContent = t.statusOppLocked;
-        oppTag.hidden = false;
-        oppTag.textContent = `SHA ${roundState.oppCommit.slice(0, 8)}…`;
       } else {
         setOrbIcon(oppHand, 'thinking');
         el('oppSlotStatus').textContent = isLocal ? t.statusWaitingTurn : t.statusThinking;
-        oppTag.hidden = true;
       }
       banner.textContent = isSpectator ? t.spectatorWatching : (roundState.myLocked ? t.waitingOppLock : 'VS');
       el('movePicker').hidden = isSpectator;
@@ -1368,23 +1427,25 @@
       const row = document.createElement('div');
       row.className = 'proof-round-row';
       const resTxt = h.outcome === 'draw' ? t.roundTieShort : (h.outcome === 'host' ? `${hName} ✓` : `${gName} ✓`);
-      const autoTag = (h.hostAuto || h.guestAuto) ? ' ⏱' : '';
       const leftSpan = document.createElement('span');
       leftSpan.className = 'proof-round-moves';
       leftSpan.append(
         document.createTextNode(`#${h.round}`),
         createMoveSvg(h.hostMove, true),
         document.createTextNode('vs'),
-        createMoveSvg(h.guestMove, true),
-        document.createTextNode(autoTag)
+        createMoveSvg(h.guestMove, true)
       );
+      if (h.hostAuto || h.guestAuto) leftSpan.append(createUiSvg('clock'));
       const rightStrong = document.createElement('strong');
       rightStrong.textContent = resTxt;
       row.append(leftSpan, rightStrong);
       rBox.appendChild(row);
     }
 
-    el('proofVerifyFoot').textContent = '🔒 ' + t.verifiedAllCount.replaceAll('{n}', String(match.history.length));
+    el('proofVerifyFoot').replaceChildren(
+      createUiSvg('lock'),
+      document.createTextNode(t.verifiedAllCount.replaceAll('{n}', String(match.history.length)))
+    );
     myRematchReady = false;
     oppRematchReady = false;
     el('rematchNotice').hidden = true;
@@ -1393,8 +1454,8 @@
     showView('viewProof');
   }
 
-  function downloadProofPng() {
-    if (!match) return;
+  function renderProofCanvasBlob() {
+    if (!match) return Promise.resolve(null);
     const t = T();
     const hName = displayHostName();
     const gName = displayGuestName();
@@ -1417,7 +1478,7 @@
     canvas.width = W;
     canvas.height = H;
     const ctx = canvas.getContext('2d');
-    if (!ctx) return;
+    if (!ctx) return Promise.resolve(null);
 
     ctx.fillStyle = '#f5f3ec';
     ctx.fillRect(0, 0, W, H);
@@ -1487,7 +1548,9 @@
       ctx.fillStyle = '#1f4536';
       ctx.font = '700 21px system-ui, -apple-system, sans-serif';
       const sTxt = match.contract.stakes.length > 32 ? match.contract.stakes.slice(0, 31) + '…' : match.contract.stakes;
-      ctx.fillText(`⚖️ ${sTxt}`, W / 2, y + 30);
+      const tw = ctx.measureText(sTxt).width;
+      drawUiCanvasIcon(ctx, 'scale', W / 2 - tw / 2 - 16, y + 23, 20, '#1f4536');
+      ctx.fillText(sTxt, W / 2 + 8, y + 30);
       y += 46;
     }
 
@@ -1529,8 +1592,7 @@
         ctx.fillText('vs', 132, y);
         drawMoveCanvasIcon(ctx, h.guestMove, 168, y - 6, 20, '#24231f');
         if (h.hostAuto || h.guestAuto) {
-          ctx.fillStyle = '#9a5b13';
-          ctx.fillText('⏱', 188, y);
+          drawUiCanvasIcon(ctx, 'clock', 194, y - 6, 16, '#9a5b13');
         }
         ctx.textAlign = 'right';
         ctx.fillStyle = '#23684a';
@@ -1562,23 +1624,27 @@
     }
 
     ctx.textAlign = 'left';
+    drawUiCanvasIcon(ctx, 'lock', 64, H - 78, 17, '#23684a');
     ctx.fillStyle = '#23684a';
     ctx.font = '600 17px system-ui, -apple-system, sans-serif';
-    ctx.fillText(`🔒 ${t.verifiedAllCount.replaceAll('{n}', String(match.history.length))}`, 56, H - 72);
+    ctx.fillText(t.verifiedAllCount.replaceAll('{n}', String(match.history.length)), 78, H - 72);
     ctx.fillStyle = '#6c665c';
     ctx.font = '500 15px system-ui, -apple-system, sans-serif';
     ctx.fillText('peterkuo.github.io/rock-paper-scissors/', 56, H - 48);
 
-    canvas.toBlob(blob => {
-      if (!blob) return;
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement('a');
-      a.setAttribute('href', url);
-      a.download = `rps-proof-${new Date().toISOString().slice(0, 10)}.png`;
-      a.click();
-      setTimeout(() => URL.revokeObjectURL(url), 1500);
-      showToast(t.downloadedProof, el('downloadProofBtn'));
-    }, 'image/png');
+    return new Promise(resolve => canvas.toBlob(blob => resolve(blob || null), 'image/png'));
+  }
+
+  async function downloadProofPng() {
+    const blob = await renderProofCanvasBlob();
+    if (!blob) return;
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.setAttribute('href', url);
+    a.download = `rps-proof-${new Date().toISOString().slice(0, 10)}.png`;
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(url), 1500);
+    showToast(T().downloadedProof, el('downloadProofBtn'));
   }
 
   // --- Online P2P Message Protocol ---
@@ -1683,10 +1749,25 @@
         hostName: typeof msg.hostName === 'string' ? msg.hostName.slice(0, 24) : '',
         guestName: savedGuest
       };
+      if (msg.autoStart && !E.requiresAgreement(pendingContract)) {
+        if (msg.contractFp && msg.contractFp !== E.contractFingerprint(pendingContract)) return;
+        if (savedGuest && pvpSession) pvpSession.send({ type: 'guest_name', guestName: savedGuest });
+        beginMatch(pendingContract, pendingNames, msg.matchId);
+        return;
+      }
       el('agreeAcceptBtn').disabled = false;
       el('agreeGuestNameInput').value = savedGuest;
       renderAgreementView(false);
       showView('viewAgree');
+    } else if (msg.type === 'guest_name' && myRole === 'host' && match) {
+      const gName = typeof msg.guestName === 'string' ? msg.guestName.trim().slice(0, 24) : '';
+      if (gName) {
+        pendingNames.guestName = gName;
+        match.guestName = gName;
+        updateScoreboard();
+        renderStage();
+        broadcastSpectators();
+      }
     } else if (msg.type === 'agree' && myRole === 'host') {
       if (msg.contractFp && msg.contractFp !== E.contractFingerprint(pendingContract)) return;
       pendingNames.guestName = typeof msg.guestName === 'string' ? msg.guestName.slice(0, 24) : '';
@@ -1878,6 +1959,17 @@
             }
             updateScoreboard();
             renderStage();
+          } else if (!E.requiresAgreement(pendingContract)) {
+            const nextMatchId = E.generateNonce().slice(0, 16);
+            pvpSession.send({
+              type: 'hello',
+              contract: pendingContract,
+              hostName: pendingNames.hostName,
+              autoStart: true,
+              matchId: nextMatchId,
+              contractFp: E.contractFingerprint(pendingContract)
+            });
+            beginMatch(pendingContract, pendingNames, nextMatchId);
           } else {
             pvpSession.send({ type: 'hello', contract: pendingContract, hostName: pendingNames.hostName });
             renderAgreementView(true);
@@ -2022,6 +2114,12 @@
     copyText(buildInviteShareMessage(roomCode), T().copiedInvite.replace('{code}', roomCode), el('copyInviteBtn'));
   };
   el('joinRoomBtn').onclick = () => startOnlineGuest(el('joinCodeInput').value);
+  el('joinCodeInput').addEventListener('keydown', ev => {
+    if (ev.key === 'Enter') {
+      ev.preventDefault();
+      startOnlineGuest(el('joinCodeInput').value);
+    }
+  });
 
   el('startLocalBtn').onclick = () => {
     teardownSession();
@@ -2174,6 +2272,11 @@
 
   el('forfeitBtn').onclick = () => {
     if (isSpectator || forfeitPending || !match || match.status !== 'playing') return;
+    if (armedBtnId !== 'forfeitBtn') {
+      armDangerBtn('forfeitBtn', 'confirmForfeitBtn');
+      return;
+    }
+    disarmDangerBtns();
     if (sessionMode === 'online' && pvpSession && pvpConnected) {
       forfeitPending = true;
       renderStage();
@@ -2197,7 +2300,15 @@
     if (!roomCode) return;
     copyText(buildRoomInviteUrl(roomCode), T().copiedInvite.replace('{code}', roomCode), el('copySpectateBtn'));
   };
-  el('leaveArenaBtn').onclick = () => { teardownSession(); showView('viewLobby'); };
+  el('leaveArenaBtn').onclick = () => {
+    if (match && match.status === 'playing' && !isSpectator && armedBtnId !== 'leaveArenaBtn') {
+      armDangerBtn('leaveArenaBtn', 'confirmLeaveBtn');
+      return;
+    }
+    disarmDangerBtns();
+    teardownSession();
+    showView('viewLobby');
+  };
 
   el('waitMoreBtn').onclick = () => {
     if (sessionMode === 'online' && match && match.status === 'playing') startPeerWaitCountdown();
@@ -2219,11 +2330,26 @@
     }, el('shareAppBtn'));
   }
   if (el('shareProofBtn')) {
-    el('shareProofBtn').onclick = () => {
+    el('shareProofBtn').onclick = async () => {
+      const title = T().appTitle;
       const text = match
-        ? `${T().appTitle} — ${displayHostName()} ${match.hostWins}:${match.guestWins} ${displayGuestName()}`
+        ? `${title} — ${displayHostName()} ${match.hostWins}:${match.guestWins} ${displayGuestName()}`
         : T().tagline;
-      shareContent({ title: T().appTitle, text, url: cleanShareUrl() }, el('shareProofBtn'));
+      try {
+        if (typeof navigator.share === 'function' && typeof navigator.canShare === 'function' && typeof File === 'function') {
+          const blob = await renderProofCanvasBlob();
+          if (blob) {
+            const file = new File([blob], `rps-proof-${new Date().toISOString().slice(0, 10)}.png`, { type: 'image/png' });
+            if (navigator.canShare({ files: [file] })) {
+              await navigator.share({ title, text, files: [file] });
+              return;
+            }
+          }
+        }
+      } catch (err) {
+        if (err && err.name === 'AbortError') return;
+      }
+      shareContent({ title, text, url: cleanShareUrl() }, el('shareProofBtn'));
     };
   }
   if (el('errorReloadBtn')) {
@@ -2266,6 +2392,7 @@
   for (const [code, text] of Object.entries(messages)) languageEl.add(new Option(text.name, code));
 
   function translate() {
+    disarmDangerBtns();
     const code = currentLang();
     const t = messages[code] || messages.en;
     document.documentElement.lang = code;
@@ -2322,7 +2449,7 @@
         const parts = [];
         if (previewHost) parts.push(T().joinPreviewHost.replace('{host}', previewHost));
         if (previewStakes) parts.push(previewStakes);
-        el('joinPreviewBanner').textContent = '⚔️ ' + parts.join('｜');
+        el('joinPreviewBanner').replaceChildren(createUiSvg('duel'), document.createTextNode(parts.join('｜')));
         el('joinPreviewBanner').hidden = false;
       }
       if (location.protocol !== 'file:') {
