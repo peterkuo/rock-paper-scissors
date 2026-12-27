@@ -866,6 +866,9 @@ dialog h2 { margin: 0; font-size: 1.15rem; }
 dialog h3 { margin: 0.9rem 0 0.3rem; font-size: 0.95rem; }
 dialog p { margin: 0.35rem 0; font-size: 0.9rem; color: var(--muted); }
 #close { width: var(--tap-min); height: var(--tap-min); border-radius: 10px; border: 1px solid var(--line); background: var(--bg); color: var(--ink); font-size: 1.2rem; cursor: pointer; }
+.copy-fallback-input { width: 100%; min-height: var(--tap-min); padding: 10px 12px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); color: var(--ink); font: inherit; margin: 6px 0 12px; }
+.copy-fallback-actions { display: flex; justify-content: flex-end; gap: 8px; }
+.copy-fallback-close { width: var(--tap-min); height: var(--tap-min); border-radius: 10px; border: 1px solid var(--line); background: var(--bg); color: var(--ink); font-size: 1.2rem; cursor: pointer; }
 #offline {
   display: flex; justify-content: space-between; align-items: center; min-height: var(--tap-min);
   padding: 10px 12px; margin: 8px 0; border-radius: 12px;

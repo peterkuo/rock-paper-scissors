@@ -882,6 +882,9 @@ dialog h2 { margin: 0; font-size: 1.15rem; }
 dialog h3 { margin: 0.9rem 0 0.3rem; font-size: 0.95rem; }
 dialog p { margin: 0.35rem 0; font-size: 0.9rem; color: var(--muted); }
 #close { width: var(--tap-min); height: var(--tap-min); border-radius: 10px; border: 1px solid var(--line); background: var(--bg); color: var(--ink); font-size: 1.2rem; cursor: pointer; }
+.copy-fallback-input { width: 100%; min-height: var(--tap-min); padding: 10px 12px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); color: var(--ink); font: inherit; margin: 6px 0 12px; }
+.copy-fallback-actions { display: flex; justify-content: flex-end; gap: 8px; }
+.copy-fallback-close { width: var(--tap-min); height: var(--tap-min); border-radius: 10px; border: 1px solid var(--line); background: var(--bg); color: var(--ink); font-size: 1.2rem; cursor: pointer; }
 #offline {
   display: flex; justify-content: space-between; align-items: center; min-height: var(--tap-min);
   padding: 10px 12px; margin: 8px 0; border-radius: 12px;
@@ -1314,9 +1317,20 @@ SOFTWARE.</pre></details>
     </footer>
   </dialog>
 
+  <dialog id="copyFallbackDialog" aria-labelledby="copyFallbackTitle">
+    <form method="dialog">
+      <h2 id="copyFallbackTitle">Copy</h2>
+      <button id="copyFallbackX" class="copy-fallback-close" value="cancel" aria-label="Close">×</button>
+    </form>
+    <input id="copyFallbackInput" class="copy-fallback-input" type="text" readonly dir="ltr" aria-label="Copy text">
+    <div class="copy-fallback-actions">
+      <button id="copyFallbackCloseBtn" type="button" class="btn-primary" data-text="close">Close</button>
+    </div>
+  </dialog>
+
   <div id="appToast" class="app-toast" popover="manual" role="status" aria-live="polite" hidden></div>
 <script>
-const RELEASE = 'v006';
+const RELEASE = 'v007';
 </script>
 <script>
 'use strict';
@@ -7372,7 +7386,23 @@ if (typeof module !== 'undefined' && module.exports) {
       } catch {}
     }
     if (ok) showToast(okMsg, anchorEl);
-    else window.prompt(okMsg, text);
+    else {
+      const dlg = el('copyFallbackDialog');
+      const input = el('copyFallbackInput');
+      if (dlg && input && typeof dlg.showModal === 'function') {
+        el('copyFallbackTitle').textContent = okMsg || T().close;
+        input.value = String(text ?? '');
+        if (!dlg.open) dlg.showModal();
+        input.focus();
+        input.select();
+      }
+    }
+  }
+  if (el('copyFallbackCloseBtn') && el('copyFallbackDialog')) {
+    el('copyFallbackCloseBtn').onclick = () => el('copyFallbackDialog').close();
+    el('copyFallbackDialog').addEventListener('click', ev => {
+      if (ev.target === el('copyFallbackDialog')) el('copyFallbackDialog').close();
+    });
   }
 
   // --- Helpers ---
@@ -7409,7 +7439,7 @@ if (typeof module !== 'undefined' && module.exports) {
     if (contract.mode === 'casual') {
       rows.push([t.formatLabel, t.fmtCasual]);
     } else if (contract.hostTarget === contract.guestTarget) {
-      rows.push([t.formatLabel, t.firstToN.replace('{n}', String(contract.hostTarget))]);
+      rows.push([t.formatLabel, t.firstToN.replaceAll('{n}', String(contract.hostTarget))]);
     } else {
       rows.push([
         t.formatLabel,
@@ -7470,7 +7500,7 @@ if (typeof module !== 'undefined' && module.exports) {
     const stakes = pendingContract && pendingContract.stakes ? `｜${pendingContract.stakes}` : '';
     const fmt = pendingContract && pendingContract.mode === 'match'
       ? (pendingContract.hostTarget === pendingContract.guestTarget
-        ? t.firstToN.replace('{n}', String(pendingContract.hostTarget))
+        ? t.firstToN.replaceAll('{n}', String(pendingContract.hostTarget))
         : t.handicapTag)
       : t.fmtCasualShort;
     return `${t.inviteShareLine.replace('{host}', hName).replace('{fmt}', fmt)}${stakes}\n${url}`;
@@ -7508,7 +7538,7 @@ if (typeof module !== 'undefined' && module.exports) {
       if (sessionMode === 'online') {
         let txt = t.badgeOnline.replace('{code}', roomCode);
         if (isSpectator) txt += ' · ' + t.badgeSpectator;
-        else if (spectatorCount > 0) txt += ' · ' + t.spectatorCount.replace('{n}', String(spectatorCount));
+        else if (spectatorCount > 0) txt += ' · ' + t.spectatorCount.replaceAll('{n}', String(spectatorCount));
         badge.textContent = txt;
       } else if (sessionMode === 'local') badge.textContent = t.tabLocal;
       else badge.textContent = t.tabSolo;
@@ -7722,7 +7752,7 @@ if (typeof module !== 'undefined' && module.exports) {
       el('scoreHostNum').textContent = `${match.hostWins}/${match.contract.hostTarget}`;
       el('scoreGuestNum').textContent = `${match.guestWins}/${match.contract.guestTarget}`;
       el('scoreTargetText').textContent = match.contract.hostTarget === match.contract.guestTarget
-        ? t.firstToN.replace('{n}', String(match.contract.hostTarget))
+        ? t.firstToN.replaceAll('{n}', String(match.contract.hostTarget))
         : t.handicapTag;
     } else {
       el('scoreHostNum').textContent = String(match.hostWins);
@@ -7754,7 +7784,7 @@ if (typeof module !== 'undefined' && module.exports) {
       const badge = el('modeBadge');
       let txt = t.badgeOnline.replace('{code}', roomCode);
       if (isSpectator) txt += ' · ' + t.badgeSpectator;
-      else if (spectatorCount > 0) txt += ' · ' + t.spectatorCount.replace('{n}', String(spectatorCount));
+      else if (spectatorCount > 0) txt += ' · ' + t.spectatorCount.replaceAll('{n}', String(spectatorCount));
       badge.textContent = txt;
     }
     renderRoundHistory();
@@ -7894,7 +7924,7 @@ if (typeof module !== 'undefined' && module.exports) {
 
     el('selfSlotName').textContent = selfName;
     el('oppSlotName').textContent = oppName;
-    el('roundBadge').textContent = t.roundLabel.replace('{n}', String(roundState.round));
+    el('roundBadge').textContent = t.roundLabel.replaceAll('{n}', String(roundState.round));
 
     const selfHand = el('selfHand');
     const oppHand = el('oppHand');
@@ -8184,7 +8214,7 @@ if (typeof module !== 'undefined' && module.exports) {
     const lTarget = m.winner === 'host' ? m.contract.guestTarget : m.contract.hostTarget;
     const againstDrawHandicap = (m.winner === 'host' && m.contract.drawRule === 'guest') || (m.winner === 'guest' && m.contract.drawRule === 'host');
     if (wTarget > lTarget || againstDrawHandicap) return t.flavorHandicapWin;
-    if (m.draws >= 3) return t.flavorManyTies.replace('{n}', String(m.draws));
+    if (m.draws >= 3) return t.flavorManyTies.replaceAll('{n}', String(m.draws));
     if (wWins >= 2 && lWins === 0) return t.flavorCleanSweep.replace('{w}', String(wWins));
     return '';
   }
@@ -8259,7 +8289,7 @@ if (typeof module !== 'undefined' && module.exports) {
     const ts = new Date(match.finishedAt || Date.now()).toLocaleString();
     const metaParts = [ts];
     if (roomCode) metaParts.push(t.badgeOnline.replace('{code}', roomCode));
-    if (match.draws > 0) metaParts.push(t.drawsCount.replace('{n}', String(match.draws)));
+    if (match.draws > 0) metaParts.push(t.drawsCount.replaceAll('{n}', String(match.draws)));
     el('proofMetaLine').textContent = metaParts.join(' · ');
 
     const rows = formatContractSummaryRows(match.contract, hName, gName);

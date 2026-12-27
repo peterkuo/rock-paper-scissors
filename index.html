@@ -426,6 +426,17 @@
     </footer>
   </dialog>
 
+  <dialog id="copyFallbackDialog" aria-labelledby="copyFallbackTitle">
+    <form method="dialog">
+      <h2 id="copyFallbackTitle">Copy</h2>
+      <button id="copyFallbackX" class="copy-fallback-close" value="cancel" aria-label="Close">×</button>
+    </form>
+    <input id="copyFallbackInput" class="copy-fallback-input" type="text" readonly dir="ltr" aria-label="Copy text">
+    <div class="copy-fallback-actions">
+      <button id="copyFallbackCloseBtn" type="button" class="btn-primary" data-text="close">Close</button>
+    </div>
+  </dialog>
+
   <div id="appToast" class="app-toast" popover="manual" role="status" aria-live="polite" hidden></div>
 </body>
 </html>

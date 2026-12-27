@@ -4,7 +4,13 @@
 - **防作弊猜拳（Anti-Cheat Rock Paper Scissors）**：零依賴、純靜態離線可用之 SHA-256 Commit-Reveal P2P 猜拳工具，支援 QR Code 開房、快速猜拳／正式約定（讓分、限時、賭注條款）、同機雙人交接遮罩、單人練習、觀戰與 PNG 結算證明卡。
 - **適用裝置**：全裝置（手機直向／橫向優先，兼顧平板與桌面滑鼠／鍵盤）。無須實體鍵盤與 Siri 捷徑；多份主畫面安裝無特殊需求。
 
-## 當前版本與 v006 重點更新（2026-12-26）
+## 當前版本與 v007 重點更新（2026-12-27 Wave 3 底線修繕）
+- **目前版本**：`v007`（已封存 `v006` 至 `history/v006.html` 並重建 `offline.html`）。
+- `copyText()` 原生 `window.prompt()` 改為內嵌 `<dialog id="copyFallbackDialog">`（置於 `#helpDialog` 之後，保留 `#helpDialog` 為首位 `<dialog>`，提供唯讀文字框自動選取）。
+- `app.js` 全部 9 處 `.replace('{n}', ...)` 改為 `.replaceAll('{n}', ...)`（R128/R149）。
+- 驗證結果：`verify.mjs` + `tests/rps.test.mjs` 22/22 PASS、`audit-rps.mjs` 11/11 PASS、`stability-lint` 0 error（10 warn）、`stability-smoke` 8/8 PASS。
+
+## 前版紀錄（v006｜2026-12-26）
 - **目前版本**：`v006`（依 `docs/REVIEW.md` 完成 Top 3 與關鍵 Bug 校準，並重建離線單檔 `offline.html`）。
 - **手機直向熱區壓縮（#viewArena）**：`<720px` 直向螢幕改為緊湊橫向三欄舞台（`self | VS | opp`，`.hand-orb` 縮小至 `68×68px`），讓比分、雙方狀態、出拳網格（`#moveGrid`）與鎖定鍵（`#lockMoveBtn`）在 `390×844` 首屏內免捲動即可完成操作。
 - **快速猜拳真一鍵開戰**：`startOnlineHost` 與 `handleOnlineMessage` 改依 `E.requiresAgreement(pendingContract)` 分流；「快速猜拳」模式連線後直接帶 `autoStart` 進入 `#viewArena` 跳過 `#viewAgree` 合約頁（並支援房客暱稱同步），僅「正式約定（BoN／限時／讓分／賭注）」顯示合約確認頁。

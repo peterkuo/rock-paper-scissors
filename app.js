@@ -522,7 +522,23 @@
       } catch {}
     }
     if (ok) showToast(okMsg, anchorEl);
-    else window.prompt(okMsg, text);
+    else {
+      const dlg = el('copyFallbackDialog');
+      const input = el('copyFallbackInput');
+      if (dlg && input && typeof dlg.showModal === 'function') {
+        el('copyFallbackTitle').textContent = okMsg || T().close;
+        input.value = String(text ?? '');
+        if (!dlg.open) dlg.showModal();
+        input.focus();
+        input.select();
+      }
+    }
+  }
+  if (el('copyFallbackCloseBtn') && el('copyFallbackDialog')) {
+    el('copyFallbackCloseBtn').onclick = () => el('copyFallbackDialog').close();
+    el('copyFallbackDialog').addEventListener('click', ev => {
+      if (ev.target === el('copyFallbackDialog')) el('copyFallbackDialog').close();
+    });
   }
 
   // --- Helpers ---
@@ -559,7 +575,7 @@
     if (contract.mode === 'casual') {
       rows.push([t.formatLabel, t.fmtCasual]);
     } else if (contract.hostTarget === contract.guestTarget) {
-      rows.push([t.formatLabel, t.firstToN.replace('{n}', String(contract.hostTarget))]);
+      rows.push([t.formatLabel, t.firstToN.replaceAll('{n}', String(contract.hostTarget))]);
     } else {
       rows.push([
         t.formatLabel,
@@ -620,7 +636,7 @@
     const stakes = pendingContract && pendingContract.stakes ? `｜${pendingContract.stakes}` : '';
     const fmt = pendingContract && pendingContract.mode === 'match'
       ? (pendingContract.hostTarget === pendingContract.guestTarget
-        ? t.firstToN.replace('{n}', String(pendingContract.hostTarget))
+        ? t.firstToN.replaceAll('{n}', String(pendingContract.hostTarget))
         : t.handicapTag)
       : t.fmtCasualShort;
     return `${t.inviteShareLine.replace('{host}', hName).replace('{fmt}', fmt)}${stakes}\n${url}`;
@@ -658,7 +674,7 @@
       if (sessionMode === 'online') {
         let txt = t.badgeOnline.replace('{code}', roomCode);
         if (isSpectator) txt += ' · ' + t.badgeSpectator;
-        else if (spectatorCount > 0) txt += ' · ' + t.spectatorCount.replace('{n}', String(spectatorCount));
+        else if (spectatorCount > 0) txt += ' · ' + t.spectatorCount.replaceAll('{n}', String(spectatorCount));
         badge.textContent = txt;
       } else if (sessionMode === 'local') badge.textContent = t.tabLocal;
       else badge.textContent = t.tabSolo;
@@ -872,7 +888,7 @@
       el('scoreHostNum').textContent = `${match.hostWins}/${match.contract.hostTarget}`;
       el('scoreGuestNum').textContent = `${match.guestWins}/${match.contract.guestTarget}`;
       el('scoreTargetText').textContent = match.contract.hostTarget === match.contract.guestTarget
-        ? t.firstToN.replace('{n}', String(match.contract.hostTarget))
+        ? t.firstToN.replaceAll('{n}', String(match.contract.hostTarget))
         : t.handicapTag;
     } else {
       el('scoreHostNum').textContent = String(match.hostWins);
@@ -904,7 +920,7 @@
       const badge = el('modeBadge');
       let txt = t.badgeOnline.replace('{code}', roomCode);
       if (isSpectator) txt += ' · ' + t.badgeSpectator;
-      else if (spectatorCount > 0) txt += ' · ' + t.spectatorCount.replace('{n}', String(spectatorCount));
+      else if (spectatorCount > 0) txt += ' · ' + t.spectatorCount.replaceAll('{n}', String(spectatorCount));
       badge.textContent = txt;
     }
     renderRoundHistory();
@@ -1044,7 +1060,7 @@
 
     el('selfSlotName').textContent = selfName;
     el('oppSlotName').textContent = oppName;
-    el('roundBadge').textContent = t.roundLabel.replace('{n}', String(roundState.round));
+    el('roundBadge').textContent = t.roundLabel.replaceAll('{n}', String(roundState.round));
 
     const selfHand = el('selfHand');
     const oppHand = el('oppHand');
@@ -1334,7 +1350,7 @@
     const lTarget = m.winner === 'host' ? m.contract.guestTarget : m.contract.hostTarget;
     const againstDrawHandicap = (m.winner === 'host' && m.contract.drawRule === 'guest') || (m.winner === 'guest' && m.contract.drawRule === 'host');
     if (wTarget > lTarget || againstDrawHandicap) return t.flavorHandicapWin;
-    if (m.draws >= 3) return t.flavorManyTies.replace('{n}', String(m.draws));
+    if (m.draws >= 3) return t.flavorManyTies.replaceAll('{n}', String(m.draws));
     if (wWins >= 2 && lWins === 0) return t.flavorCleanSweep.replace('{w}', String(wWins));
     return '';
   }
@@ -1409,7 +1425,7 @@
     const ts = new Date(match.finishedAt || Date.now()).toLocaleString();
     const metaParts = [ts];
     if (roomCode) metaParts.push(t.badgeOnline.replace('{code}', roomCode));
-    if (match.draws > 0) metaParts.push(t.drawsCount.replace('{n}', String(match.draws)));
+    if (match.draws > 0) metaParts.push(t.drawsCount.replaceAll('{n}', String(match.draws)));
     el('proofMetaLine').textContent = metaParts.join(' · ');
 
     const rows = formatContractSummaryRows(match.contract, hName, gName);
