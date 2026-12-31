@@ -198,7 +198,8 @@ const messages = {
     "confirmForfeitBtn": "Confirm forfeit?",
     "confirmLeaveBtn": "Confirm leave?",
     "kbHint": "1–3 · ← → · Enter",
-    "feedback": "Report issue / suggestion / wish"
+    "feedback": "Report issue / suggestion / wish",
+    "shareApp": "Share this app"
   },
   "zh-TW": {
     "name": "繁體中文",
@@ -397,7 +398,8 @@ const messages = {
     "confirmForfeitBtn": "確定認輸？",
     "confirmLeaveBtn": "確定離開？",
     "kbHint": "1–3 · ← → · Enter",
-    "feedback": "回報問題／建議／敲碗"
+    "feedback": "回報問題／建議／敲碗",
+    "shareApp": "分享這個 App"
   },
   "zh-CN": {
     "name": "简体中文",
@@ -596,7 +598,8 @@ const messages = {
     "confirmForfeitBtn": "确定认输？",
     "confirmLeaveBtn": "确定离开？",
     "kbHint": "1–3 · ← → · Enter",
-    "feedback": "反馈问题／建议／许愿"
+    "feedback": "反馈问题／建议／许愿",
+    "shareApp": "分享这个 App"
   },
   "ja": {
     "name": "日本語",
@@ -795,7 +798,8 @@ const messages = {
     "confirmForfeitBtn": "本当に降参？",
     "confirmLeaveBtn": "本当に退出？",
     "kbHint": "1–3 · ← → · Enter",
-    "feedback": "不具合報告・ご提案・リクエスト"
+    "feedback": "不具合報告・ご提案・リクエスト",
+    "shareApp": "このアプリを共有"
   },
   "ko": {
     "name": "한국어",
@@ -994,7 +998,8 @@ const messages = {
     "confirmForfeitBtn": "기권할까요?",
     "confirmLeaveBtn": "나갈까요?",
     "kbHint": "1–3 · ← → · Enter",
-    "feedback": "문제 신고 / 제안 / 새 앱 요청"
+    "feedback": "문제 신고 / 제안 / 새 앱 요청",
+    "shareApp": "이 앱 공유하기"
   },
   "es": {
     "name": "Español",
@@ -1193,7 +1198,8 @@ const messages = {
     "confirmForfeitBtn": "¿Confirmar rendición?",
     "confirmLeaveBtn": "¿Confirmar salida?",
     "kbHint": "1–3 · ← → · Enter",
-    "feedback": "Reportar problema / sugerencia / idea"
+    "feedback": "Reportar problema / sugerencia / idea",
+    "shareApp": "Compartir esta app"
   },
   "pt": {
     "name": "Português",
@@ -1392,7 +1398,8 @@ const messages = {
     "confirmForfeitBtn": "Confirmar desistência?",
     "confirmLeaveBtn": "Confirmar saída?",
     "kbHint": "1–3 · ← → · Enter",
-    "feedback": "Relatar problema / sugestão / ideia"
+    "feedback": "Relatar problema / sugestão / ideia",
+    "shareApp": "Compartilhar este app"
   },
   "fr": {
     "name": "Français",
@@ -1591,7 +1598,8 @@ const messages = {
     "confirmForfeitBtn": "Confirmer l’abandon ?",
     "confirmLeaveBtn": "Confirmer le départ ?",
     "kbHint": "1–3 · ← → · Enter",
-    "feedback": "Signaler un bug / suggestion / idée"
+    "feedback": "Signaler un bug / suggestion / idée",
+    "shareApp": "Partager cette app"
   },
   "de": {
     "name": "Deutsch",
@@ -1790,7 +1798,8 @@ const messages = {
     "confirmForfeitBtn": "Wirklich aufgeben?",
     "confirmLeaveBtn": "Wirklich verlassen?",
     "kbHint": "1–3 · ← → · Enter",
-    "feedback": "Problem melden / Vorschlag / Wunsch"
+    "feedback": "Problem melden / Vorschlag / Wunsch",
+    "shareApp": "Diese App teilen"
   },
   "it": {
     "name": "Italiano",
@@ -1989,7 +1998,8 @@ const messages = {
     "confirmForfeitBtn": "Confermi la resa?",
     "confirmLeaveBtn": "Confermi l’uscita?",
     "kbHint": "1–3 · ← → · Enter",
-    "feedback": "Segnala problema / suggerimento / idea"
+    "feedback": "Segnala problema / suggerimento / idea",
+    "shareApp": "Condividi questa app"
   },
   "ru": {
     "name": "Русский",
@@ -2188,7 +2198,8 @@ const messages = {
     "confirmForfeitBtn": "Точно сдаться?",
     "confirmLeaveBtn": "Точно выйти?",
     "kbHint": "1–3 · ← → · Enter",
-    "feedback": "Сообщить о проблеме / идея / пожелание"
+    "feedback": "Сообщить о проблеме / идея / пожелание",
+    "shareApp": "Поделиться приложением"
   },
   "tr": {
     "name": "Türkçe",
@@ -2387,7 +2398,8 @@ const messages = {
     "confirmForfeitBtn": "Pes edilsin mi?",
     "confirmLeaveBtn": "Çıkılsın mı?",
     "kbHint": "1–3 · ← → · Enter",
-    "feedback": "Sorun bildir / öneri / yeni uygulama isteği"
+    "feedback": "Sorun bildir / öneri / yeni uygulama isteği",
+    "shareApp": "Bu uygulamayı paylaş"
   },
   "ar": {
     "name": "العربية",
@@ -2586,7 +2598,8 @@ const messages = {
     "confirmForfeitBtn": "تأكيد الانسحاب؟",
     "confirmLeaveBtn": "تأكيد المغادرة؟",
     "kbHint": "1–3 · ← → · Enter",
-    "feedback": "الإبلاغ عن مشكلة / اقتراح / أمنية"
+    "feedback": "الإبلاغ عن مشكلة / اقتراح / أمنية",
+    "shareApp": "شارك هذا التطبيق"
   },
   "hi": {
     "name": "हिन्दी",
@@ -2785,7 +2798,8 @@ const messages = {
     "confirmForfeitBtn": "हार मानें?",
     "confirmLeaveBtn": "बाहर निकलें?",
     "kbHint": "1–3 · ← → · Enter",
-    "feedback": "समस्या रिपोर्ट / सुझाव / नए ऐप का अनुरोध"
+    "feedback": "समस्या रिपोर्ट / सुझाव / नए ऐप का अनुरोध",
+    "shareApp": "यह ऐप शेयर करें"
   },
   "bn": {
     "name": "বাংলা",
@@ -2984,7 +2998,8 @@ const messages = {
     "confirmForfeitBtn": "হার স্বীকার করবেন?",
     "confirmLeaveBtn": "বের হয়ে যাবেন?",
     "kbHint": "1–3 · ← → · Enter",
-    "feedback": "সমস্যা জানান / পরামর্শ / নতুন অ্যাপের অনুরোধ"
+    "feedback": "সমস্যা জানান / পরামর্শ / নতুন অ্যাপের অনুরোধ",
+    "shareApp": "এই অ্যাপটি শেয়ার করুন"
   },
   "id": {
     "name": "Bahasa Indonesia",
@@ -3183,7 +3198,8 @@ const messages = {
     "confirmForfeitBtn": "Yakin menyerah?",
     "confirmLeaveBtn": "Yakin keluar?",
     "kbHint": "1–3 · ← → · Enter",
-    "feedback": "Laporkan masalah / saran / ide aplikasi"
+    "feedback": "Laporkan masalah / saran / ide aplikasi",
+    "shareApp": "Bagikan aplikasi ini"
   },
   "vi": {
     "name": "Tiếng Việt",
@@ -3382,7 +3398,8 @@ const messages = {
     "confirmForfeitBtn": "Xác nhận đầu hàng?",
     "confirmLeaveBtn": "Xác nhận rời phòng?",
     "kbHint": "1–3 · ← → · Enter",
-    "feedback": "Báo lỗi / góp ý / đề xuất ứng dụng"
+    "feedback": "Báo lỗi / góp ý / đề xuất ứng dụng",
+    "shareApp": "Chia sẻ ứng dụng này"
   },
   "th": {
     "name": "ไทย",
@@ -3581,7 +3598,8 @@ const messages = {
     "confirmForfeitBtn": "ยืนยันยอมแพ้?",
     "confirmLeaveBtn": "ยืนยันออก?",
     "kbHint": "1–3 · ← → · Enter",
-    "feedback": "แจ้งปัญหา / ข้อเสนอแนะ / ขอแอปใหม่"
+    "feedback": "แจ้งปัญหา / ข้อเสนอแนะ / ขอแอปใหม่",
+    "shareApp": "แชร์แอปนี้"
   }
 };
 function matchLanguage(tag) {
