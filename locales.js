@@ -197,7 +197,8 @@ const messages = {
     "resetSettingsBtn": "Reset settings",
     "confirmForfeitBtn": "Confirm forfeit?",
     "confirmLeaveBtn": "Confirm leave?",
-    "kbHint": "1–3 · ← → · Enter"
+    "kbHint": "1–3 · ← → · Enter",
+    "feedback": "Report issue / suggestion / wish"
   },
   "zh-TW": {
     "name": "繁體中文",
@@ -395,7 +396,8 @@ const messages = {
     "resetSettingsBtn": "重設設定",
     "confirmForfeitBtn": "確定認輸？",
     "confirmLeaveBtn": "確定離開？",
-    "kbHint": "1–3 · ← → · Enter"
+    "kbHint": "1–3 · ← → · Enter",
+    "feedback": "回報問題／建議／敲碗"
   },
   "zh-CN": {
     "name": "简体中文",
@@ -593,7 +595,8 @@ const messages = {
     "resetSettingsBtn": "重置设置",
     "confirmForfeitBtn": "确定认输？",
     "confirmLeaveBtn": "确定离开？",
-    "kbHint": "1–3 · ← → · Enter"
+    "kbHint": "1–3 · ← → · Enter",
+    "feedback": "反馈问题／建议／许愿"
   },
   "ja": {
     "name": "日本語",
@@ -791,7 +794,8 @@ const messages = {
     "resetSettingsBtn": "設定をリセット",
     "confirmForfeitBtn": "本当に降参？",
     "confirmLeaveBtn": "本当に退出？",
-    "kbHint": "1–3 · ← → · Enter"
+    "kbHint": "1–3 · ← → · Enter",
+    "feedback": "不具合報告・ご提案・リクエスト"
   },
   "ko": {
     "name": "한국어",
@@ -989,7 +993,8 @@ const messages = {
     "resetSettingsBtn": "설정 초기화",
     "confirmForfeitBtn": "기권할까요?",
     "confirmLeaveBtn": "나갈까요?",
-    "kbHint": "1–3 · ← → · Enter"
+    "kbHint": "1–3 · ← → · Enter",
+    "feedback": "문제 신고 / 제안 / 새 앱 요청"
   },
   "es": {
     "name": "Español",
@@ -1187,7 +1192,8 @@ const messages = {
     "resetSettingsBtn": "Restablecer ajustes",
     "confirmForfeitBtn": "¿Confirmar rendición?",
     "confirmLeaveBtn": "¿Confirmar salida?",
-    "kbHint": "1–3 · ← → · Enter"
+    "kbHint": "1–3 · ← → · Enter",
+    "feedback": "Reportar problema / sugerencia / idea"
   },
   "pt": {
     "name": "Português",
@@ -1385,7 +1391,8 @@ const messages = {
     "resetSettingsBtn": "Redefinir configurações",
     "confirmForfeitBtn": "Confirmar desistência?",
     "confirmLeaveBtn": "Confirmar saída?",
-    "kbHint": "1–3 · ← → · Enter"
+    "kbHint": "1–3 · ← → · Enter",
+    "feedback": "Relatar problema / sugestão / ideia"
   },
   "fr": {
     "name": "Français",
@@ -1583,7 +1590,8 @@ const messages = {
     "resetSettingsBtn": "Réinitialiser",
     "confirmForfeitBtn": "Confirmer l’abandon ?",
     "confirmLeaveBtn": "Confirmer le départ ?",
-    "kbHint": "1–3 · ← → · Enter"
+    "kbHint": "1–3 · ← → · Enter",
+    "feedback": "Signaler un bug / suggestion / idée"
   },
   "de": {
     "name": "Deutsch",
@@ -1781,7 +1789,8 @@ const messages = {
     "resetSettingsBtn": "Einstellungen zurücksetzen",
     "confirmForfeitBtn": "Wirklich aufgeben?",
     "confirmLeaveBtn": "Wirklich verlassen?",
-    "kbHint": "1–3 · ← → · Enter"
+    "kbHint": "1–3 · ← → · Enter",
+    "feedback": "Problem melden / Vorschlag / Wunsch"
   },
   "it": {
     "name": "Italiano",
@@ -1979,7 +1988,8 @@ const messages = {
     "resetSettingsBtn": "Ripristina impostazioni",
     "confirmForfeitBtn": "Confermi la resa?",
     "confirmLeaveBtn": "Confermi l’uscita?",
-    "kbHint": "1–3 · ← → · Enter"
+    "kbHint": "1–3 · ← → · Enter",
+    "feedback": "Segnala problema / suggerimento / idea"
   },
   "ru": {
     "name": "Русский",
@@ -2177,7 +2187,8 @@ const messages = {
     "resetSettingsBtn": "Сбросить настройки",
     "confirmForfeitBtn": "Точно сдаться?",
     "confirmLeaveBtn": "Точно выйти?",
-    "kbHint": "1–3 · ← → · Enter"
+    "kbHint": "1–3 · ← → · Enter",
+    "feedback": "Сообщить о проблеме / идея / пожелание"
   },
   "tr": {
     "name": "Türkçe",
@@ -2375,7 +2386,8 @@ const messages = {
     "resetSettingsBtn": "Ayarları sıfırla",
     "confirmForfeitBtn": "Pes edilsin mi?",
     "confirmLeaveBtn": "Çıkılsın mı?",
-    "kbHint": "1–3 · ← → · Enter"
+    "kbHint": "1–3 · ← → · Enter",
+    "feedback": "Sorun bildir / öneri / yeni uygulama isteği"
   },
   "ar": {
     "name": "العربية",
@@ -2573,7 +2585,8 @@ const messages = {
     "resetSettingsBtn": "إعادة ضبط الإعدادات",
     "confirmForfeitBtn": "تأكيد الانسحاب؟",
     "confirmLeaveBtn": "تأكيد المغادرة؟",
-    "kbHint": "1–3 · ← → · Enter"
+    "kbHint": "1–3 · ← → · Enter",
+    "feedback": "الإبلاغ عن مشكلة / اقتراح / أمنية"
   },
   "hi": {
     "name": "हिन्दी",
@@ -2771,7 +2784,8 @@ const messages = {
     "resetSettingsBtn": "सेटिंग्स रीसेट करें",
     "confirmForfeitBtn": "हार मानें?",
     "confirmLeaveBtn": "बाहर निकलें?",
-    "kbHint": "1–3 · ← → · Enter"
+    "kbHint": "1–3 · ← → · Enter",
+    "feedback": "समस्या रिपोर्ट / सुझाव / नए ऐप का अनुरोध"
   },
   "bn": {
     "name": "বাংলা",
@@ -2969,7 +2983,8 @@ const messages = {
     "resetSettingsBtn": "সেটিংস রিসেট",
     "confirmForfeitBtn": "হার স্বীকার করবেন?",
     "confirmLeaveBtn": "বের হয়ে যাবেন?",
-    "kbHint": "1–3 · ← → · Enter"
+    "kbHint": "1–3 · ← → · Enter",
+    "feedback": "সমস্যা জানান / পরামর্শ / নতুন অ্যাপের অনুরোধ"
   },
   "id": {
     "name": "Bahasa Indonesia",
@@ -3167,7 +3182,8 @@ const messages = {
     "resetSettingsBtn": "Atur ulang setelan",
     "confirmForfeitBtn": "Yakin menyerah?",
     "confirmLeaveBtn": "Yakin keluar?",
-    "kbHint": "1–3 · ← → · Enter"
+    "kbHint": "1–3 · ← → · Enter",
+    "feedback": "Laporkan masalah / saran / ide aplikasi"
   },
   "vi": {
     "name": "Tiếng Việt",
@@ -3365,7 +3381,8 @@ const messages = {
     "resetSettingsBtn": "Đặt lại cài đặt",
     "confirmForfeitBtn": "Xác nhận đầu hàng?",
     "confirmLeaveBtn": "Xác nhận rời phòng?",
-    "kbHint": "1–3 · ← → · Enter"
+    "kbHint": "1–3 · ← → · Enter",
+    "feedback": "Báo lỗi / góp ý / đề xuất ứng dụng"
   },
   "th": {
     "name": "ไทย",
@@ -3563,7 +3580,8 @@ const messages = {
     "resetSettingsBtn": "รีเซ็ตการตั้งค่า",
     "confirmForfeitBtn": "ยืนยันยอมแพ้?",
     "confirmLeaveBtn": "ยืนยันออก?",
-    "kbHint": "1–3 · ← → · Enter"
+    "kbHint": "1–3 · ← → · Enter",
+    "feedback": "แจ้งปัญหา / ข้อเสนอแนะ / ขอแอปใหม่"
   }
 };
 function matchLanguage(tag) {
